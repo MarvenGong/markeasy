@@ -22,6 +22,20 @@
     }
 
     bind() {
+      this.el.addEventListener('dragstart', (e) => {
+        const row = e.target.closest('.tree-row');
+        if (!row || row.dataset.dir === '1') return e.preventDefault();
+        e.dataTransfer.setData(FileTree.DRAG_TYPE, JSON.stringify({ path: row.dataset.path, kind: row.dataset.kind }));
+        e.dataTransfer.setData('text/plain', row.dataset.path);
+        e.dataTransfer.effectAllowed = 'copyLink';
+        row.classList.add('dragging');
+        document.body.classList.add('tree-dragging');
+      });
+      this.el.addEventListener('dragend', (e) => {
+        const row = e.target.closest('.tree-row');
+        if (row) row.classList.remove('dragging');
+        document.body.classList.remove('tree-dragging');
+      });
       this.el.addEventListener('click', (e) => {
         const row = e.target.closest('.tree-row');
         if (!row) return;
@@ -246,6 +260,8 @@
         row.dataset.path = it.path;
         row.dataset.dir = it.isDir ? '1' : '0';
         row.dataset.kind = it.kind;
+        // 文件可拖到编辑器中生成链接 / 图片引用
+        if (!it.isDir) row.draggable = true;
         row.style.paddingLeft = 8 + depth * 14 + 'px';
         row.title = it.path;
         row.setAttribute('role', 'treeitem');
@@ -262,6 +278,9 @@
       }
     }
   }
+
+  /** 文件树拖拽时携带的数据类型（应用内部使用） */
+  FileTree.DRAG_TYPE = 'application/x-markeasy-tree-item';
 
   ME.FileTree = FileTree;
 })();

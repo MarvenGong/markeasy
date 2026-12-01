@@ -391,8 +391,7 @@
       e.preventDefault();
       const href = a.getAttribute('href');
       if (href.startsWith('#')) {
-        const target = this.el.querySelector(`[id="${CSS.escape(decodeURIComponent(href.slice(1)))}"]`);
-        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        this.scrollToAnchor(href.slice(1));
         return;
       }
       if (/^(https?|mailto):/i.test(href)) {
@@ -401,9 +400,23 @@
       }
       const abs = resolveLocal(href, this.baseDir);
       if (!abs) return;
-      if (isMarkdown(abs)) this.opts.onOpenFile(abs);
+      const hashAt = href.indexOf('#');
+      if (isMarkdown(abs)) this.opts.onOpenFile(abs, hashAt >= 0 ? href.slice(hashAt + 1) : '');
       else if (ME.isImage(abs) && this.opts.onImageClick) this.opts.onImageClick([{ path: abs }], 0);
       else if (this.opts.onOpenLocal) this.opts.onOpenLocal(abs);
+    }
+
+    /** 滚动到标题锚点（id 与标题渲染时生成的一致） */
+    scrollToAnchor(hash, smooth = true) {
+      let id = String(hash || '');
+      try {
+        id = decodeURIComponent(id);
+      } catch (_) {}
+      if (!id) return false;
+      const target = this.el.querySelector(`[id="${CSS.escape(id)}"]`) || this.el.querySelector(`[id="${CSS.escape(id.toLowerCase())}"]`);
+      if (!target) return false;
+      target.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+      return true;
     }
 
     getScrollRatio() {

@@ -88,6 +88,34 @@
       });
       this.list.addEventListener('dragend', () => this.endDrag());
 
+      // 从文件树把 Markdown 文件拖到标签栏：在新标签中打开
+      const treeItem = (e) => {
+        const type = ME.FileTree && ME.FileTree.DRAG_TYPE;
+        if (!type || !Array.from(e.dataTransfer.types || []).includes(type)) return null;
+        try {
+          return JSON.parse(e.dataTransfer.getData(type)) || {};
+        } catch (_) {
+          return {};
+        }
+      };
+      this.root.addEventListener('dragover', (e) => {
+        if (this.dragId !== null || !treeItem(e)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+        this.root.classList.add('drop-target');
+      });
+      this.root.addEventListener('dragleave', (e) => {
+        if (!this.root.contains(e.relatedTarget)) this.root.classList.remove('drop-target');
+      });
+      this.root.addEventListener('drop', (e) => {
+        this.root.classList.remove('drop-target');
+        if (this.dragId !== null) return;
+        const item = treeItem(e);
+        if (!item) return;
+        e.preventDefault();
+        if (item.kind === 'markdown' && item.path && this.opts.onDropFile) this.opts.onDropFile(item.path);
+      });
+
       // 所有标签页下拉列表
       this.moreBtn.addEventListener('click', (e) => {
         e.stopPropagation();

@@ -185,5 +185,28 @@ t('图片尺寸：还原原始尺寸', () => {
   eq(resize('![x](a.png)', 'a.png', 0, 1, null, null), '![x](a.png)');
 });
 
+/* ---------------- 文档链接相对路径 ---------------- */
+t('relativeLink：同目录 / 子目录 / 上级目录（macOS）', () => {
+  const M = loadUtil('darwin').path;
+  eq(M.relativeLink('/n/项目', '/n/项目/需求.md'), '需求.md');
+  eq(M.relativeLink('/n/项目', '/n/项目/设计/草图.md'), '设计/草图.md');
+  eq(M.relativeLink('/n/项目/设计', '/n/会议/周会.md'), '../../会议/周会.md');
+  eq(M.relativeLink('/n', '/n/a b/c(1).md'), 'a%20b/c%281%29.md');
+});
+t('relativeLink：Windows 盘符、大小写、跨盘', () => {
+  eq(wp.relativeLink('C:\\笔记\\项目', 'C:\\笔记\\会议\\周会.md'), '../会议/周会.md');
+  eq(wp.relativeLink('c:\\Notes\\A', 'C:\\notes\\a\\b.md'), 'b.md');
+  eq(wp.relativeLink('C:\\笔记', 'D:\\其它\\x.md'), 'file:///D:/%E5%85%B6%E5%AE%83/x.md');
+});
+t('relativeLink 与 resolveRef 互逆', () => {
+  const M = loadUtil('darwin').path;
+  for (const [dir, file] of [['/n/a/b', '/n/c/d e.md'], ['/n', '/n/x/y/z.md'], ['/n/a', '/n/a/(1)#.md']]) {
+    eq(M.resolveRef(M.relativeLink(dir, file), dir), file);
+  }
+  for (const [dir, file] of [['C:\\n\\a', 'C:\\n\\b\\c.md'], ['C:\\n', 'C:\\n\\x y\\z.md']]) {
+    eq(wp.resolveRef(wp.relativeLink(dir, file), dir), file);
+  }
+});
+
 console.log(`\n${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

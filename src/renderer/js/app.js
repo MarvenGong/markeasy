@@ -349,7 +349,7 @@
   }
 
   /** 打开文件：已在标签页中则切换过去，否则新开一个标签页（插在当前标签右侧） */
-  async function openFile(file, { force = false, focus = true } = {}) {
+  async function openFile(file, { force = false, focus = true, keepRoot = false } = {}) {
     if (!file) return;
     if (!isMarkdown(file)) {
       ME.toast('只能打开 Markdown 文件（.md / .markdown）', 'warn');
@@ -369,7 +369,8 @@
       return;
     }
     // 文件不在当前根目录下（如从 Finder / 资源管理器双击打开）时，把其所在目录设为根目录
-    if (!state.root || !path.isInside(file, state.root)) {
+    // 通过文档内链接打开根目录外的文件时保持当前文件夹不变
+    if (!state.root || (!keepRoot && !path.isInside(file, state.root))) {
       await setRoot(path.dirname(file), { keepFile: true });
     }
     if (existing) {
@@ -389,6 +390,36 @@
     const at = state.tabs.findIndex((t) => t.id === state.activeId);
     state.tabs.splice(at < 0 ? state.tabs.length : at + 1, 0, tab);
     activateTab(tab, { focus });
+  }
+
+  /* ---------------- 文档内链接 ---------------- */
+
+  /** 打开链接指向的 Markdown 文档（已打开则切换标签），可带 #标题锚点 */
+  async function openLinkTarget(abs, hash = '') {
+    if (!(await api.fs.exists(abs).catch(() => false))) {
+      ME.toast(`链接的文档不存在：${path.basename(abs)}`, 'warn', 3000);
+      return;
+    }
+    await openFile(abs, { keepRoot: true, focus: false });
+    if (hash && path.equals(state.file, abs) && state.settings.viewMode !== 'edit') {
+      requestAnimationFrame(() => preview.scrollToAnchor(hash, false));
+    }
+  }
+
+  /** 编辑器中 ⌘ / Ctrl + 点击链接 */
+  function openLink(href) {
+    if (/^(https?|mailto):/i.test(href)) return api.shell.openExternal(href);
+    if (href.startsWith('#')) {
+      if (state.settings.viewMode === 'edit') setViewMode('split');
+      return preview.scrollToAnchor(href.slice(1));
+    }
+    if (!state.file) return;
+    const abs = path.resolveRef(href, path.dirname(state.file));
+    if (!abs) return;
+    const hashAt = href.indexOf('#');
+    if (isMarkdown(abs)) return openLinkTarget(abs, hashAt >= 0 ? href.slice(hashAt + 1) : '');
+    if (ME.isImage(abs)) return viewer.open([{ path: abs }], 0);
+    return openExternal(abs);
   }
 
   /** 不询问直接移除标签页 */
@@ -867,7 +898,8 @@
       },
       onScroll: () => syncScroll('editor'),
       shouldConvertTable: () => state.settings.pasteTableAsMarkdown !== false,
-      onDropFiles: (files) => openDroppedPath(api.getPathForFile(files[0]))
+      onDropFiles: (files) => openDroppedPath(api.getPathForFile(files[0])),
+      onOpenLink: openLink
     });
     editor.setReadOnly(true);
 
@@ -875,11 +907,12 @@
       onActivate: (id) => activateTab(tabById(id)),
       onClose: (id) => closeTab(tabById(id)),
       onContextMenu: onTabContextMenu,
-      onReorder: reorderTab
+      onReorder: reorderTab,
+      onDropFile: (p) => openFile(p)
     });
 
     preview = new ME.Preview($('preview'), $('preview-pane'), {
-      onOpenFile: (p) => openFile(p),
+      onOpenFile: (p, hash) => openLinkTarget(p, hash),
       onOpenLocal: (p) => openExternal(p),
       onImageClick: (items, index) => viewer.open(items, index),
       onScroll: () => syncScroll('preview'),

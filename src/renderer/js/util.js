@@ -101,6 +101,23 @@
           .split(SEP_RE)
           .join('/');
       },
+      /**
+       * 生成 Markdown 中引用 to 的相对路径（可含 ../），统一用 /。
+       * 中文等字符保持可读，只转义会破坏链接语法的字符；不在同一盘符时返回 file:// URL。
+       */
+      relativeLink(fromDir, to) {
+        const ra = rootOf(fromDir);
+        const rb = rootOf(to);
+        const norm = (r) => (isWin ? r.toLowerCase() : r);
+        if (!ra || !rb || norm(ra) !== norm(rb)) return api.toFileUrl(to);
+        const a = trimEnd(fromDir).slice(ra.length).split(SEP_RE).filter(Boolean);
+        const b = trimEnd(to).slice(rb.length).split(SEP_RE).filter(Boolean);
+        const same = (x, y) => (isWin ? x.toLowerCase() === y.toLowerCase() : x === y);
+        let i = 0;
+        while (i < a.length && i < b.length - 1 && same(a[i], b[i])) i++;
+        const parts = a.slice(i).map(() => '..').concat(b.slice(i));
+        return parts.map((seg) => (seg === '..' ? seg : seg.replace(/[%\s()<>#?\[\]]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')))).join('/');
+      },
       /** 本地路径 → file:// URL（每段做 URL 编码，保留 Windows 盘符） */
       toFileUrl(p) {
         let s = String(p || '');
