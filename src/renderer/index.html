@@ -54,6 +54,15 @@
           <button class="icon-btn no-drag" id="btn-settings" title="设置" data-shortcut="Mod+," data-icon="settings"></button>
         </header>
 
+        <!-- 标签页 -->
+        <div id="tabbar" class="tabbar" hidden>
+          <div class="tabs-scroll"><div class="tabs" role="tablist"></div></div>
+          <button type="button" class="tabs-more" title="所有标签页" aria-label="所有标签页">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="tabs-menu" role="menu" hidden></div>
+        </div>
+
         <section id="workspace" class="workspace mode-split">
           <div id="editor-pane" class="pane editor-pane"><div id="editor" class="editor"></div></div>
           <div class="pane-divider"></div>
@@ -283,6 +292,7 @@
     <script src="js/ui.js"></script>
     <script src="js/table-paste.js"></script>
     <script src="js/tree.js"></script>
+    <script src="js/tabs.js"></script>
     <script src="js/editor.js"></script>
     <script src="js/code-theme.js"></script>
     <script src="js/image-resize.js"></script>

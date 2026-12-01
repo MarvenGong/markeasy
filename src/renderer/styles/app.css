@@ -914,3 +914,271 @@ body.code-theme-default .code-sample {
 ::-webkit-scrollbar-corner {
   background: transparent;
 }
+
+/* ---------------------------------------------------------------- 标签页 */
+
+.tabbar {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  height: 36px;
+  background: var(--bg-soft);
+  border-bottom: 1px solid var(--border);
+}
+.tabbar[hidden] {
+  display: none;
+}
+.tabs-scroll {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  /* 两端渐隐，提示还有被挡住的标签 */
+  --fade-l: 0px;
+  --fade-r: 0px;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
+}
+.tabs-scroll::-webkit-scrollbar {
+  height: 0;
+}
+/* 悬停时显示细滚动条，便于直接拖动 */
+.tabbar.overflow:hover .tabs-scroll::-webkit-scrollbar {
+  height: 3px;
+}
+.tabs-scroll::-webkit-scrollbar-thumb {
+  background: var(--text-mute);
+  border-radius: 2px;
+}
+.tabbar.can-left .tabs-scroll {
+  --fade-l: 28px;
+}
+.tabbar.can-right .tabs-scroll {
+  --fade-r: 28px;
+}
+.tabs {
+  display: flex;
+  height: 100%;
+  width: max-content;
+}
+.tab {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 96px;
+  max-width: 220px;
+  height: 100%;
+  padding: 0 6px 0 12px;
+  border-right: 1px solid var(--border);
+  color: var(--text-soft);
+  font-size: 12.5px;
+  cursor: default;
+  user-select: none;
+}
+.tab:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.tab.active {
+  background: var(--bg);
+  color: var(--text);
+}
+/* 激活标签顶部高亮线，并盖住底部分隔线与编辑区连成一体 */
+.tab.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: var(--accent);
+}
+.tab.active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--bg);
+}
+.tab-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tab-hint {
+  flex: 0 10 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-mute);
+  font-size: 11px;
+}
+.tab-hint:empty {
+  display: none;
+}
+.tab.missing .tab-name {
+  text-decoration: line-through;
+  color: var(--danger);
+}
+.tab.dragging {
+  opacity: 0.45;
+}
+.tab.drop-before {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.tab.drop-after {
+  box-shadow: inset -2px 0 0 var(--accent);
+}
+
+/* 关闭按钮：未保存时显示圆点，悬停变成 × */
+.tab-close {
+  flex: none;
+  position: relative;
+  width: 20px;
+  height: 20px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-mute);
+  cursor: pointer;
+}
+.tab-close:hover {
+  background: var(--bg-active);
+  color: var(--text);
+}
+.tab-close i {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+}
+.tab-x {
+  font-size: 15px;
+  line-height: 1;
+  visibility: hidden;
+}
+.tab-dot {
+  visibility: hidden;
+}
+.tab-dot::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--warn);
+}
+.tab.active .tab-x,
+.tab:hover .tab-x {
+  visibility: visible;
+}
+.tab.dirty .tab-dot {
+  visibility: visible;
+}
+.tab.dirty .tab-x {
+  visibility: hidden;
+}
+.tab.dirty .tab-close:hover .tab-dot,
+.tab.dirty:hover .tab-dot {
+  visibility: hidden;
+}
+.tab.dirty:hover .tab-x {
+  visibility: visible;
+}
+
+/* 标签较多时：右侧「所有标签页」按钮 */
+.tabs-more {
+  display: none;
+  flex: none;
+  width: 30px;
+  border: 0;
+  border-left: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-soft);
+  cursor: pointer;
+}
+.tabbar.overflow .tabs-more {
+  display: grid;
+  place-items: center;
+}
+.tabs-more:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.tabs-menu {
+  position: absolute;
+  right: 6px;
+  top: calc(100% + 4px);
+  z-index: 60;
+  width: 300px;
+  max-height: 60vh;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+.tabs-menu[hidden] {
+  display: none;
+}
+.tabs-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.tabs-menu-item:hover {
+  background: var(--bg-hover);
+}
+.tabs-menu-item.active {
+  background: var(--bg-selected);
+  color: var(--accent);
+}
+.tmi-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.tabs-menu-item.dirty .tmi-dot {
+  background: var(--warn);
+}
+.tmi-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tabs-menu-item.missing .tmi-name {
+  text-decoration: line-through;
+  color: var(--danger);
+}
+.tmi-hint {
+  margin-left: auto;
+  color: var(--text-mute);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -82,6 +82,28 @@
       this.cm.scrollTo(info.left, info.top);
     }
 
+    /* ---------------- 多标签页：每个标签一个独立文档（撤销历史、光标、滚动位置互不影响） ---------------- */
+
+    createDoc(content) {
+      return CodeMirror.Doc(content, this.cm.getOption('mode'));
+    }
+
+    /** 切换到另一个文档，不触发 onChange */
+    swapDoc(doc) {
+      this.silent = true;
+      try {
+        this.cm.swapDoc(doc);
+      } finally {
+        this.silent = false;
+      }
+    }
+
+    /** 没有打开的文件时显示的空文档 */
+    showEmpty() {
+      if (!this.emptyDoc) this.emptyDoc = this.createDoc('');
+      this.swapDoc(this.emptyDoc);
+    }
+
     focus() {
       this.cm.focus();
     }

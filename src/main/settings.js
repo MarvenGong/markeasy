@@ -31,7 +31,8 @@ const DEFAULT_SETTINGS = Object.freeze({
   sidebarVisible: true,
   sidebarWidth: 260,
   lastFolder: null,
-  lastFile: null,
+  lastFile: null, // 当前激活的标签页
+  openFiles: [], // 打开的标签页（按顺序）
   expandedDirs: [],
   settingsTab: 'appearance'
 });
@@ -68,7 +69,7 @@ class SettingsStore {
 
   reset() {
     // 只重置用户可配置项，保留界面状态
-    const keep = ['lastFolder', 'lastFile', 'expandedDirs', 'sidebarWidth', 'sidebarVisible', 'viewMode', 'settingsTab'];
+    const keep = ['lastFolder', 'lastFile', 'openFiles', 'expandedDirs', 'sidebarWidth', 'sidebarVisible', 'viewMode', 'settingsTab'];
     const next = { ...DEFAULT_SETTINGS };
     for (const k of keep) next[k] = this.data[k];
     this.data = next;

@@ -37,6 +37,7 @@ let watcher = null;
 let watchTimer = null;
 let pendingChanges = new Set();
 let docDirty = false;
+let dirtyNames = []; // 未保存的文件名（多标签页）
 let forceClose = false;
 let quitting = false;
 let pendingOpenFile = null;
@@ -93,13 +94,14 @@ function createWindow() {
   mainWindow.on('close', (e) => {
     if (forceClose || !docDirty) return;
     e.preventDefault();
+    const n = dirtyNames.length;
     const choice = dialog.showMessageBoxSync(mainWindow, {
       type: 'warning',
-      buttons: ['保存', '不保存', '取消'],
+      buttons: n > 1 ? ['全部保存', '不保存', '取消'] : ['保存', '不保存', '取消'],
       defaultId: 0,
       cancelId: 2,
-      message: '当前文档有未保存的修改',
-      detail: '关闭前是否保存修改？'
+      message: n > 1 ? `有 ${n} 个文件未保存` : n === 1 ? `是否保存对 “${dirtyNames[0]}” 的修改？` : '当前文档有未保存的修改',
+      detail: n > 1 ? `${dirtyNames.slice(0, 8).join('、')}${n > 8 ? ' 等' : ''}\n\n如果不保存，修改将会丢失。` : '如果不保存，修改将会丢失。'
     });
     if (choice === 0) {
       sendMenuAction('save-and-close');
@@ -114,6 +116,7 @@ function createWindow() {
     mainWindow = null;
     stopWatch();
     docDirty = false;
+    dirtyNames = [];
     forceClose = false;
   });
 
@@ -328,6 +331,18 @@ function registerIpc() {
             item(`在 ${FM} 中显示`, 'reveal'),
             item('复制路径', 'copy-path')
           ];
+        } else if (kind === 'tab') {
+          template = [
+            item('关闭', 'close-tab', { accelerator: 'CmdOrCtrl+W', registerAccelerator: false }),
+            item('关闭其他标签页', 'close-others'),
+            item('关闭右侧标签页', 'close-right'),
+            item('关闭已保存的标签页', 'close-saved'),
+            item('全部关闭', 'close-all'),
+            sep,
+            item('在文件树中定位', 'locate'),
+            item(`在 ${FM} 中显示`, 'reveal'),
+            item('复制路径', 'copy-path')
+          ];
         } else if (kind === 'file') {
           template = [
             item('用默认应用打开', 'open-external'),
@@ -357,8 +372,9 @@ function registerIpc() {
       })
   );
 
-  ipcMain.on('doc:state', (_e, { title, dirty, filePath }) => {
+  ipcMain.on('doc:state', (_e, { title, dirty, filePath, dirtyNames: names }) => {
     docDirty = !!dirty;
+    dirtyNames = Array.isArray(names) ? names.map(String) : [];
     if (!mainWindow) return;
     mainWindow.setTitle(title || 'MarkEasy');
     if (isMac) {
@@ -369,6 +385,8 @@ function registerIpc() {
   });
 
   ipcMain.on('app:close-now', () => closeNow());
+  // 没有标签页时 Mod+W 关闭窗口（走正常的关闭流程）
+  ipcMain.on('app:close-window', () => mainWindow && mainWindow.close());
 }
 
 /* ---------------------------------------------------------------- test hook */

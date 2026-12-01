@@ -75,6 +75,7 @@ contextBridge.exposeInMainWorld('api', {
 
   setDocState: (state) => ipcRenderer.send('doc:state', state),
   closeNow: () => ipcRenderer.send('app:close-now'),
+  closeWindow: () => ipcRenderer.send('app:close-window'),
 
   onMenuAction: (handler) => on('menu:action', handler),
   onFsChanged: (handler) => on('fs:changed', handler),

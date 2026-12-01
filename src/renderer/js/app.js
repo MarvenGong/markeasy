@@ -8,17 +8,21 @@
 
   const $ = (id) => document.getElementById(id);
 
+  /**
+   * 每个标签页：{ id, file, doc(CodeMirror.Doc), saved(磁盘内容，换行统一为 \n), eol(原换行风格),
+   *              dirty, missing(文件已被移动或删除), previewRatio, saving, autoTimer }
+   * state.file / saved / eol / dirty 是当前标签页对应字段的快捷访问（见下方 defineProperty）
+   */
   const state = {
     settings: null,
     root: null,
-    file: null, // 当前打开文件的绝对路径
-    saved: '', // 磁盘上的内容（最近一次保存/读取，换行已统一为 \n）
-    eol: '\n', // 文件原本的换行风格，保存时还原（Windows 常见 \r\n）
-    dirty: false,
-    saving: null // 正在进行中的保存 Promise
+    tabs: [],
+    activeId: null,
+    closed: [] // 最近关闭的文件，用于「重新打开关闭的标签页」
   };
+  let tabSeq = 0;
 
-  let tree, editor, preview, settingsPanel, viewer;
+  let tree, editor, preview, settingsPanel, viewer, tabBar;
 
   /* ================================================================ 图片 / 其它文件 */
 
@@ -145,7 +149,43 @@
     });
   }
 
-  /* ================================================================ 文档状态 */
+  /* ================================================================ 文档状态（多标签页） */
+
+  /** 当前标签页的快捷访问：沿用单文件时代的 state.file / saved / eol / dirty 写法 */
+  const active = () => state.tabs.find((t) => t.id === state.activeId) || null;
+  const findTab = (file) => (file ? state.tabs.find((t) => path.equals(t.file, file)) : null);
+  const tabById = (id) => state.tabs.find((t) => t.id === id) || null;
+  for (const key of ['file', 'saved', 'eol', 'dirty']) {
+    Object.defineProperty(state, key, {
+      enumerable: true,
+      get() {
+        const t = active();
+        return t ? t[key] : key === 'file' ? null : key === 'saved' ? '' : key === 'eol' ? '\n' : false;
+      },
+      set(v) {
+        const t = active();
+        if (t) t[key] = v;
+      }
+    });
+  }
+
+  /** 标签标题：同名文件附上所在目录以便区分 */
+  function tabLabels() {
+    const counts = new Map();
+    for (const t of state.tabs) {
+      const n = path.basename(t.file);
+      counts.set(n, (counts.get(n) || 0) + 1);
+    }
+    return state.tabs.map((t) => {
+      const name = path.basename(t.file);
+      let hint = '';
+      if (counts.get(name) > 1) {
+        const dir = path.dirname(t.file);
+        hint = state.root && path.isInside(dir, state.root) && dir !== state.root ? path.relative(state.root, dir) : path.basename(dir);
+      }
+      return { id: t.id, name, hint, title: t.file, dirty: t.dirty, missing: t.missing };
+    });
+  }
 
   function updateDocUI() {
     const name = state.file ? path.basename(state.file) : '';
@@ -153,9 +193,12 @@
     $('doc-dirty').classList.toggle('show', state.dirty);
     $('doc-path').textContent = state.file && state.root ? path.relative(state.root, path.dirname(state.file)) : '';
     $('workspace').classList.toggle('has-file', !!state.file);
+    tabBar.render(tabLabels(), state.activeId);
+    const dirtyTabs = state.tabs.filter((t) => t.dirty);
     api.setDocState({
       title: name ? `${name} — MarkEasy` : 'MarkEasy',
-      dirty: state.dirty,
+      dirty: dirtyTabs.length > 0,
+      dirtyNames: dirtyTabs.map((t) => path.basename(t.file)),
       filePath: state.file || ''
     });
     updateWelcome();
@@ -192,81 +235,135 @@
     preview.render(editor.getValue(), state.file);
   }, 120);
 
+  /** 记住打开的标签页，重启后恢复 */
+  function persistTabs() {
+    persistUiState({ openFiles: state.tabs.map((t) => t.file), lastFile: state.file });
+  }
+
   /* ================================================================ 文件读写 */
 
-  async function save({ silent = false } = {}) {
-    if (!state.file) return true;
-    if (state.saving) await state.saving;
-    const file = state.file;
-    const content = editor.getValue();
-    if (content === state.saved && !state.dirty) return true;
-    setSaveStatus('保存中…');
-    state.saving = api.fs
-      .writeFile(file, ME.eol.restore(content, state.eol))
+  async function saveTab(tab, { silent = false } = {}) {
+    if (!tab) return true;
+    if (tab.saving) await tab.saving;
+    clearTimeout(tab.autoTimer);
+    const file = tab.file;
+    const content = tab.doc.getValue();
+    if (content === tab.saved && !tab.dirty) return true;
+    const isActive = () => tab.id === state.activeId;
+    if (isActive()) setSaveStatus('保存中…');
+    tab.saving = api.fs
+      .writeFile(file, ME.eol.restore(content, tab.eol))
       .then(() => {
-        if (state.file === file) {
-          state.saved = content;
-          state.dirty = editor.getValue() !== content;
-          updateDocUI();
-        }
-        setSaveStatus(`已保存 ${ME.formatTime()}`, 'ok');
+        tab.saved = content;
+        tab.missing = false;
+        tab.dirty = tab.doc.getValue() !== content;
+        updateDocUI();
+        if (isActive()) setSaveStatus(`已保存 ${ME.formatTime()}`, 'ok');
         return true;
       })
       .catch((err) => {
-        setSaveStatus('保存失败', 'error');
-        if (!silent) ME.toast('保存失败：' + err.message, 'error');
+        if (isActive()) setSaveStatus('保存失败', 'error');
+        if (!silent) ME.toast(`保存 “${path.basename(file)}” 失败：${err.message}`, 'error');
         return false;
       })
-      .finally(() => (state.saving = null));
-    return state.saving;
+      .finally(() => (tab.saving = null));
+    return tab.saving;
   }
 
-  const autoSave = (() => {
-    let timer = null;
-    const fn = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        if (state.settings.autoSave && state.dirty) save({ silent: true });
-      }, Number(state.settings.autoSaveDelay) || 1000);
-    };
-    fn.cancel = () => clearTimeout(timer);
-    return fn;
-  })();
+  const save = (opts) => saveTab(active(), opts);
 
-  /** 切换文件/关闭前确保修改不会丢失；返回 false 表示用户取消 */
-  async function ensureSaved() {
-    autoSave.cancel();
-    if (!state.file || !state.dirty) return true;
-    if (state.settings.autoSave) return save();
-    const idx = await ME.ask(`是否保存对 “${path.basename(state.file)}” 的修改？`, {
-      detail: '如果不保存，修改将会丢失。',
+  async function saveAll({ silent = false } = {}) {
+    const results = await Promise.all(state.tabs.filter((t) => t.dirty).map((t) => saveTab(t, { silent })));
+    return results.every(Boolean);
+  }
+
+  /** 每个标签页各自计时自动保存，切到别的标签也不影响 */
+  function scheduleAutoSave(tab) {
+    clearTimeout(tab.autoTimer);
+    tab.autoTimer = setTimeout(() => {
+      if (state.settings.autoSave && tab.dirty && !tab.missing && state.tabs.includes(tab)) saveTab(tab, { silent: true });
+    }, Number(state.settings.autoSaveDelay) || 1000);
+  }
+
+  /** 关闭前确保修改不会丢失；返回 false 表示用户取消 */
+  async function confirmClose(tab) {
+    clearTimeout(tab.autoTimer);
+    if (!tab.dirty) return true;
+    if (state.settings.autoSave && !tab.missing) return saveTab(tab);
+    if (tab.id !== state.activeId) activateTab(tab);
+    const idx = await ME.ask(`是否保存对 “${path.basename(tab.file)}” 的修改？`, {
+      detail: tab.missing ? '该文件已在磁盘上被移动或删除，保存会在原位置重新创建。' : '如果不保存，修改将会丢失。',
       buttons: ['保存', '不保存', '取消']
     });
-    if (idx === 0) return save();
-    if (idx === 1) {
-      state.dirty = false;
-      return true;
-    }
-    return false;
+    if (idx === 0) return saveTab(tab);
+    return idx === 1;
   }
 
-  async function openFile(file, { force = false } = {}) {
+  function newTab(file, content, eol) {
+    return {
+      id: ++tabSeq,
+      file,
+      doc: editor.createDoc(content),
+      saved: content,
+      eol,
+      dirty: false,
+      missing: false,
+      previewRatio: 0,
+      saving: null,
+      autoTimer: null
+    };
+  }
+
+  async function readMarkdown(file) {
+    const raw = await api.fs.readFile(file);
+    return { content: ME.eol.normalize(raw), eol: ME.eol.detect(raw) };
+  }
+
+  /** 切换到指定标签页（保存当前标签的预览滚动位置，恢复目标标签的） */
+  function activateTab(tab, { focus = true } = {}) {
+    if (!tab) return;
+    const cur = active();
+    if (cur && cur !== tab) cur.previewRatio = preview.getScrollRatio();
+    state.activeId = tab.id;
+    editor.swapDoc(tab.doc);
+    editor.setReadOnly(false);
+    renderPreview.flush();
+    preview.setScrollRatio(tab.previewRatio || 0);
+    updateDocUI();
+    updateCounts();
+    const c = editor.cm.getCursor();
+    $('status-pos').textContent = `行 ${c.line + 1}，列 ${c.ch + 1}`;
+    setSaveStatus(tab.missing ? '文件已被移动或删除' : tab.dirty ? '未保存' : '', tab.missing || tab.dirty ? 'warn' : '');
+    if (state.root && path.isInside(tab.file, state.root)) {
+      tree.expand(path.dirname(tab.file)).then(() => {
+        if (tab.id !== state.activeId) return;
+        tree.setActive(tab.file);
+        tree.setSelected(tab.file);
+      });
+    } else tree.setActive(null);
+    persistTabs();
+    requestAnimationFrame(() => {
+      editor.refresh();
+      if (focus && state.settings.viewMode !== 'preview') editor.focus();
+    });
+  }
+
+  /** 打开文件：已在标签页中则切换过去，否则新开一个标签页（插在当前标签右侧） */
+  async function openFile(file, { force = false, focus = true } = {}) {
     if (!file) return;
     if (!isMarkdown(file)) {
       ME.toast('只能打开 Markdown 文件（.md / .markdown）', 'warn');
       return;
     }
-    if (!force && state.file && path.equals(file, state.file)) {
-      editor.focus();
+    const existing = findTab(file);
+    if (existing && !force) {
+      if (existing.id !== state.activeId) activateTab(existing, { focus });
+      else if (focus) editor.focus();
       return;
     }
-    if (!(await ensureSaved())) return;
-    let content;
-    let eolStyle = '\n';
+    let loaded;
     try {
-      content = await api.fs.readFile(file);
-      eolStyle = ME.eol.detect(content);
-      content = ME.eol.normalize(content);
+      loaded = await readMarkdown(file);
     } catch (err) {
       ME.toast('打开失败：' + err.message, 'error');
       return;
@@ -275,81 +372,194 @@
     if (!state.root || !path.isInside(file, state.root)) {
       await setRoot(path.dirname(file), { keepFile: true });
     }
-    state.file = file;
-    state.saved = content;
-    state.eol = eolStyle;
-    state.dirty = false;
-    editor.setReadOnly(false);
-    editor.load(content);
-    renderPreview.flush();
-    preview.setScrollRatio(0);
-    updateDocUI();
-    updateCounts();
-    setSaveStatus('');
-    await tree.expand(path.dirname(file));
-    tree.setActive(file);
-    tree.setSelected(file);
-    persistUiState({ lastFile: file });
-    requestAnimationFrame(() => {
-      editor.refresh();
-      if (state.settings.viewMode !== 'preview') editor.focus();
-    });
+    if (existing) {
+      // 强制重新载入
+      existing.saved = loaded.content;
+      existing.eol = loaded.eol;
+      existing.dirty = false;
+      existing.missing = false;
+      existing.doc.setValue(loaded.content);
+      existing.doc.clearHistory();
+      activateTab(existing, { focus });
+      return;
+    }
+    const again = findTab(file); // 读取期间可能已被打开
+    if (again) return activateTab(again, { focus });
+    const tab = newTab(file, loaded.content, loaded.eol);
+    const at = state.tabs.findIndex((t) => t.id === state.activeId);
+    state.tabs.splice(at < 0 ? state.tabs.length : at + 1, 0, tab);
+    activateTab(tab, { focus });
   }
 
-  function closeFile() {
-    state.file = null;
-    state.saved = '';
-    state.dirty = false;
-    editor.load('');
+  /** 不询问直接移除标签页 */
+  function removeTab(tab) {
+    clearTimeout(tab.autoTimer);
+    const idx = state.tabs.indexOf(tab);
+    if (idx < 0) return;
+    state.tabs.splice(idx, 1);
+    state.closed.push(tab.file);
+    if (state.closed.length > 30) state.closed.shift();
+    if (tab.id !== state.activeId) {
+      updateDocUI();
+      persistTabs();
+      return;
+    }
+    const next = state.tabs[idx] || state.tabs[idx - 1];
+    if (next) activateTab(next);
+    else showNoFile();
+  }
+
+  async function closeTab(tab) {
+    if (!tab) return false;
+    if (!(await confirmClose(tab))) return false;
+    removeTab(tab);
+    return true;
+  }
+
+  /** 依次关闭一组标签页；遇到取消则停止，返回是否全部关闭 */
+  async function closeTabs(list) {
+    for (const tab of list.slice()) {
+      if (!state.tabs.includes(tab)) continue;
+      if (!(await closeTab(tab))) return false;
+    }
+    return true;
+  }
+
+  function showNoFile() {
+    state.activeId = null;
+    editor.showEmpty();
     editor.setReadOnly(true);
     preview.clear();
     tree.setActive(null);
     updateDocUI();
     updateCounts();
     setSaveStatus('');
-    persistUiState({ lastFile: null });
+    persistTabs();
   }
 
+  async function reopenClosedTab() {
+    while (state.closed.length) {
+      const file = state.closed.pop();
+      if (findTab(file)) continue;
+      if (await api.fs.exists(file).catch(() => false)) return openFile(file);
+    }
+  }
+
+  function cycleTab(step) {
+    if (state.tabs.length < 2) return;
+    const idx = state.tabs.findIndex((t) => t.id === state.activeId);
+    activateTab(state.tabs[(idx + step + state.tabs.length) % state.tabs.length]);
+  }
+
+  function reorderTab(id, index) {
+    const tab = tabById(id);
+    if (!tab) return;
+    const from = state.tabs.indexOf(tab);
+    state.tabs.splice(from, 1);
+    state.tabs.splice(index > from ? index - 1 : index, 0, tab);
+    updateDocUI();
+    persistTabs();
+  }
+
+  async function onTabContextMenu(id) {
+    const tab = tabById(id);
+    if (!tab) return;
+    const action = await api.showContextMenu('tab', tab.file);
+    const idx = state.tabs.indexOf(tab);
+    switch (action) {
+      case 'close-tab':
+        return closeTab(tab);
+      case 'close-others':
+        return closeTabs(state.tabs.filter((t) => t !== tab));
+      case 'close-right':
+        return closeTabs(state.tabs.slice(idx + 1));
+      case 'close-saved':
+        return closeTabs(state.tabs.filter((t) => !t.dirty));
+      case 'close-all':
+        return closeTabs(state.tabs);
+      case 'locate':
+        if (tab.id !== state.activeId) activateTab(tab);
+        if (state.root && path.isInside(tab.file, state.root)) {
+          if (!state.settings.sidebarVisible) toggleSidebar();
+          await tree.expand(path.dirname(tab.file));
+          tree.setSelected(tab.file);
+          const row = tree.findRow(tab.file);
+          if (row) row.scrollIntoView({ block: 'nearest' });
+        }
+        return;
+      case 'reveal':
+        return api.fs.reveal(tab.file);
+      case 'copy-path':
+        await api.clipboard.writeText(tab.file);
+        return ME.toast('已复制路径', 'success', 1400);
+      default:
+    }
+  }
+
+  /** 外部修改：逐个检查受影响的标签页 */
   async function onExternalChange(changed) {
     await tree.refresh(changed);
-    if (!state.file || !changed.some((c) => path.equals(c, state.file))) return;
-    let exists = true;
-    try {
-      exists = await api.fs.exists(state.file);
-    } catch (_) {}
-    if (!exists) {
-      ME.toast('当前文件已被移动或删除', 'warn');
-      state.dirty = true;
-      updateDocUI();
-      return;
+    const affected = state.tabs.filter((t) => changed.some((c) => path.equals(c, t.file) || path.isInside(t.file, c)));
+    for (const tab of affected) {
+      const isActive = tab.id === state.activeId;
+      let exists = true;
+      try {
+        exists = await api.fs.exists(tab.file);
+      } catch (_) {}
+      if (!exists) {
+        if (!tab.missing) {
+          tab.missing = true;
+          tab.dirty = true; // 保留编辑器中的内容，关闭时会提示保存
+          ME.toast(`“${path.basename(tab.file)}” 已被移动或删除`, 'warn');
+          if (isActive) setSaveStatus('文件已被移动或删除', 'warn');
+        }
+        continue;
+      }
+      if (tab.saving) continue;
+      let disk = await api.fs.readFile(tab.file).catch(() => null);
+      if (disk === null) continue;
+      disk = ME.eol.normalize(disk);
+      const current = tab.doc.getValue();
+      if (tab.missing) {
+        // 文件又回来了（如 git checkout）
+        tab.missing = false;
+        tab.saved = disk;
+        tab.dirty = current !== disk;
+        continue;
+      }
+      if (disk === tab.saved || disk === current) {
+        tab.saved = disk;
+        tab.dirty = current !== disk;
+        continue;
+      }
+      if (tab.dirty) {
+        ME.toast(`“${path.basename(tab.file)}” 已在外部被修改，当前编辑内容尚未保存`, 'warn', 4000);
+        continue;
+      }
+      tab.saved = disk;
+      if (isActive) {
+        editor.reload(disk);
+        renderPreview.flush();
+        updateCounts();
+        setSaveStatus('已从磁盘重新载入', 'ok');
+      } else {
+        const cursor = tab.doc.getCursor();
+        tab.doc.setValue(disk);
+        tab.doc.setCursor(cursor);
+      }
     }
-    if (state.saving) return;
-    let disk = await api.fs.readFile(state.file).catch(() => null);
-    if (disk !== null) disk = ME.eol.normalize(disk);
-    if (disk === null || disk === state.saved || disk === editor.getValue()) {
-      if (disk !== null) state.saved = disk;
-      return;
-    }
-    if (state.dirty) {
-      ME.toast('文件已在外部被修改，当前编辑内容尚未保存', 'warn', 4000);
-      return;
-    }
-    state.saved = disk;
-    editor.reload(disk);
-    renderPreview.flush();
-    updateCounts();
-    setSaveStatus('已从磁盘重新载入', 'ok');
+    if (affected.length) updateDocUI();
   }
 
   /* ================================================================ 目录 */
 
   async function setRoot(dir, { keepFile = false } = {}) {
-    if (!keepFile && !(await ensureSaved())) return;
+    // 换文件夹时关闭不在新文件夹里的标签页（有未保存修改会逐个询问，取消则不切换）
+    if (!keepFile && !(await closeTabs(state.tabs.filter((t) => !dir || !path.isInside(t.file, dir))))) return;
     state.root = dir;
     $('app').classList.toggle('no-root', !dir);
     $('folder-name').textContent = dir ? path.basename(dir) : '未打开文件夹';
     $('folder-name').title = dir || '';
-    if (!keepFile && state.file && (!dir || !path.isInside(state.file, dir))) closeFile();
     const sameRoot = state.settings.lastFolder === dir;
     await tree.setRoot(dir, sameRoot ? state.settings.expandedDirs || [] : []);
     await api.fs.watch(dir);
@@ -424,11 +634,16 @@
     try {
       const next = await api.fs.rename(p, name);
       tree.remapPath(p, next);
-      if (state.file && path.isInside(state.file, p)) {
-        state.file = next + state.file.slice(p.length);
-        persistUiState({ lastFile: state.file });
+      let touched = false;
+      for (const tab of state.tabs) {
+        if (!path.isInside(tab.file, p)) continue;
+        tab.file = next + tab.file.slice(p.length);
+        touched = true;
+      }
+      if (touched) {
         updateDocUI();
         renderPreview.flush();
+        persistTabs();
       }
       await tree.refresh([p, next]);
       tree.setActive(state.file);
@@ -447,10 +662,8 @@
     });
     if (idx !== 0) return;
     try {
-      if (state.file && path.isInside(state.file, p)) {
-        autoSave.cancel();
-        closeFile();
-      }
+      // 被删除的文件直接关闭对应标签页，不再提示保存
+      state.tabs.filter((t) => path.isInside(t.file, p)).forEach(removeTab);
       await api.fs.trash(p);
       await tree.refresh([p]);
     } catch (err) {
@@ -515,10 +728,7 @@
       case 'open-folder':
         return openFolder();
       case 'close-folder':
-        if (await ensureSaved()) {
-          closeFile();
-          await setRoot(null, { keepFile: true });
-        }
+        if (await closeTabs(state.tabs)) await setRoot(null, { keepFile: true });
         return;
       case 'new-file':
         return newFile();
@@ -526,9 +736,23 @@
         return newFolder();
       case 'save':
         return save();
+      case 'save-all':
+        return saveAll();
       case 'save-and-close':
-        if (await save()) api.closeNow();
+        if (await saveAll()) api.closeNow();
         return;
+      case 'close-tab':
+        // 设置弹窗、图片查看器等打开时，Mod+W 先关闭它们
+        {
+          const dlg = document.querySelector('dialog[open]');
+          if (dlg) return dlg.close();
+        }
+        if (active()) return closeTab(active());
+        return api.closeWindow();
+      case 'reopen-tab':
+        return reopenClosedTab();
+      case 'next-tab':
+        return cycleTab(payload);
       case 'reveal-current':
         if (state.file) api.fs.reveal(state.file);
         return;
@@ -603,6 +827,21 @@
 
   /* ================================================================ 启动 */
 
+  async function restoreTabs(files, activeFile) {
+    const list = Array.isArray(files) && files.length ? files : activeFile ? [activeFile] : [];
+    for (const file of list) {
+      if (!isMarkdown(file) || findTab(file)) continue;
+      try {
+        const { content, eol } = await readMarkdown(file);
+        state.tabs.push(newTab(file, content, eol));
+      } catch (_) {
+        // 文件已不存在，跳过
+      }
+    }
+    if (!state.tabs.length) return;
+    activateTab(findTab(activeFile) || state.tabs[state.tabs.length - 1]);
+  }
+
   async function init() {
     document.body.classList.add('platform-' + api.platform);
     ME.mountIcons();
@@ -613,7 +852,7 @@
       getFilePath: () => state.file,
       onChange: () => {
         if (!state.file) return;
-        const dirty = editor.getValue() !== state.saved;
+        const dirty = editor.getValue() !== state.saved || active().missing;
         if (dirty !== state.dirty) {
           state.dirty = dirty;
           updateDocUI();
@@ -621,7 +860,7 @@
         if (dirty) setSaveStatus('未保存', 'warn');
         renderPreview();
         updateCountsLazy();
-        if (state.settings.autoSave) autoSave();
+        if (state.settings.autoSave) scheduleAutoSave(active());
       },
       onCursor: (c) => {
         if (state.file) $('status-pos').textContent = `行 ${c.line + 1}，列 ${c.ch + 1}`;
@@ -631,6 +870,13 @@
       onDropFiles: (files) => openDroppedPath(api.getPathForFile(files[0]))
     });
     editor.setReadOnly(true);
+
+    tabBar = new ME.TabBar($('tabbar'), {
+      onActivate: (id) => activateTab(tabById(id)),
+      onClose: (id) => closeTab(tabById(id)),
+      onContextMenu: onTabContextMenu,
+      onReorder: reorderTab
+    });
 
     preview = new ME.Preview($('preview'), $('preview-pane'), {
       onOpenFile: (p) => openFile(p),
@@ -694,17 +940,15 @@
     api.onOpenFile((p) => openFile(p));
 
     window.addEventListener('blur', () => {
-      if (state.settings.autoSave && state.dirty) save({ silent: true });
+      if (state.settings.autoSave) state.tabs.filter((t) => t.dirty && !t.missing).forEach((t) => saveTab(t, { silent: true }));
     });
 
-    // 恢复上次的工作区
+    // 恢复上次的工作区（文件夹 + 所有标签页）
     const { lastFolder, lastFile } = state.settings;
     $('app').classList.add('no-root');
     if (lastFolder && (await api.fs.exists(lastFolder).catch(() => false))) {
       await setRoot(lastFolder, { keepFile: true });
-      if (lastFile && path.isInside(lastFile, lastFolder) && (await api.fs.exists(lastFile).catch(() => false))) {
-        await openFile(lastFile);
-      }
+      await restoreTabs(state.settings.openFiles, lastFile);
     }
     updateDocUI();
     document.body.classList.add('ready');
@@ -722,9 +966,15 @@
     get preview() {
       return preview;
     },
+    get tabBar() {
+      return tabBar;
+    },
     setRoot,
     openFile,
     save,
+    saveAll,
+    closeTab: (file) => closeTab(file ? findTab(file) : active()),
+    activateTab: (file) => activateTab(findTab(file)),
     onMenuAction
   };
 

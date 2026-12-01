@@ -129,7 +129,11 @@ module.exports = async function ({ app, win }) {
     await js(`window.api.settings.set({ theme: 'light', viewMode: 'split', showAllFiles: false }).then(s => { window.__markeasy.state.settings = s; })`);
     await sleep(500);
     await js(`window.__markeasy.setRoot(${JSON.stringify(root)})`);
+    // 多标签页：先打开几个文件，再切到周报
+    await js(`window.__markeasy.openFile(${JSON.stringify(path.join(root, '01 会议纪要/2026-11-17 周会.md'))})`);
+    await js(`window.__markeasy.openFile(${JSON.stringify(path.join(root, '02 项目/MarkEasy/需求清单.md'))})`);
     await js(`window.__markeasy.openFile(${JSON.stringify(doc)})`);
+    await js(`(() => { const t = window.__markeasy.state.tabs.find(t => t.file.endsWith('需求清单.md')); t.doc.replaceRange('- 多标签页\\n', { line: 1, ch: 0 }); t.dirty = true; window.__markeasy.activateTab(${JSON.stringify(doc)}); })()`);
     await js(`window.__markeasy.tree.expand(${JSON.stringify(path.join(root, '01 会议纪要'))})`);
     await js(`window.__markeasy.tree.setActive(${JSON.stringify(doc)})`);
     await js(`window.__markeasy.editor.cm.setCursor(3, 0)`);

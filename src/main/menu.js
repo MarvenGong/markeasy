@@ -42,10 +42,16 @@ function buildAppMenu({ sendMenuAction, isDev, showAbout }) {
       { label: '关闭文件夹', click: act('close-folder') },
       sep,
       { label: '保存', accelerator: 'CmdOrCtrl+S', click: act('save') },
+      { label: '全部保存', accelerator: isMac ? 'Cmd+Alt+S' : 'Ctrl+Alt+S', click: act('save-all') },
+      sep,
+      { label: '关闭标签页', accelerator: 'CmdOrCtrl+W', click: act('close-tab') },
+      { label: '重新打开关闭的标签页', accelerator: 'CmdOrCtrl+Shift+T', click: act('reopen-tab') },
       sep,
       { label: `在 ${FM} 中显示当前文件`, accelerator: isMac ? 'Cmd+Alt+R' : 'Shift+Alt+R', click: act('reveal-current') },
       sep,
-      ...(isMac ? [{ role: 'close', label: '关闭窗口' }] : [settingsItem, sep, { role: 'quit', label: '退出', accelerator: 'Alt+F4' }])
+      ...(isMac
+        ? [{ role: 'close', label: '关闭窗口', accelerator: 'Cmd+Shift+W' }]
+        : [settingsItem, sep, { role: 'quit', label: '退出', accelerator: 'Alt+F4' }])
     ]
   };
 
@@ -77,6 +83,9 @@ function buildAppMenu({ sendMenuAction, isDev, showAbout }) {
     submenu: [
       { label: '切换侧边栏', accelerator: 'CmdOrCtrl+\\', click: act('toggle-sidebar') },
       sep,
+      { label: '下一个标签页', accelerator: 'Ctrl+Tab', click: act('next-tab', 1) },
+      { label: '上一个标签页', accelerator: 'Ctrl+Shift+Tab', click: act('next-tab', -1) },
+      sep,
       { label: '仅编辑', accelerator: 'CmdOrCtrl+1', click: act('view-mode', 'edit') },
       { label: '编辑 + 预览', accelerator: 'CmdOrCtrl+2', click: act('view-mode', 'split') },
       { label: '仅预览', accelerator: 'CmdOrCtrl+3', click: act('view-mode', 'preview') },
@@ -96,7 +105,7 @@ function buildAppMenu({ sendMenuAction, isDev, showAbout }) {
     label: '窗口',
     submenu: isMac
       ? [{ role: 'minimize', label: '最小化' }, { role: 'zoom', label: '缩放' }, sep, { role: 'front', label: '前置全部窗口' }]
-      : [{ role: 'minimize', label: '最小化' }, { role: 'close', label: '关闭窗口' }]
+      : [{ role: 'minimize', label: '最小化' }, { role: 'close', label: '关闭窗口', accelerator: 'Ctrl+Shift+W' }]
   };
 
   const helpMenu = {
