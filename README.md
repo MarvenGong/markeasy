@@ -6,7 +6,7 @@
 
 **本地优先 · 轻量简洁 · 开箱即用 —— 跨平台的 Markdown 编辑与预览工具**
 
-![Version](https://img.shields.io/badge/MarkEasy-v1.2.0-2563eb?style=for-the-badge)
+![Version](https://img.shields.io/badge/MarkEasy-v1.2.1-2563eb?style=for-the-badge)
 ![Platform](https://img.shields.io/badge/Platform-macOS%20%7C%20Windows-1e293b?style=for-the-badge)
 ![Electron](https://img.shields.io/badge/Electron-45-47848f?style=for-the-badge&logo=electron&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-16a34a?style=for-the-badge)
@@ -26,8 +26,8 @@ MarkEasy 是一款基于 Electron 的桌面 Markdown 编辑器，支持 macOS �
 
 | 平台 | 架构 | 安装包（点击直接下载） |
 | --- | --- | --- |
-| **macOS** | Apple Silicon (arm64) | [MarkEasy-1.2.0-arm64.dmg](https://github.com/MarvenGong/markeasy/releases/download/v1.2.0/MarkEasy-1.2.0-arm64.dmg) / [MarkEasy-1.2.0-arm64-mac.zip](https://github.com/MarvenGong/markeasy/releases/download/v1.2.0/MarkEasy-1.2.0-arm64-mac.zip) |
-| **Windows** 10 / 11 | x64 | [MarkEasy-Setup-1.2.0-x64.exe](https://github.com/MarvenGong/markeasy/releases/download/v1.2.0/MarkEasy-Setup-1.2.0-x64.exe)（安装版） / [MarkEasy-1.2.0-win-x64.zip](https://github.com/MarvenGong/markeasy/releases/download/v1.2.0/MarkEasy-1.2.0-win-x64.zip)（免安装，解压即用） |
+| **macOS** | Apple Silicon (arm64) | [MarkEasy-1.2.1-arm64.dmg](https://github.com/MarvenGong/markeasy/releases/download/v1.2.1/MarkEasy-1.2.1-arm64.dmg) / [MarkEasy-1.2.1-arm64-mac.zip](https://github.com/MarvenGong/markeasy/releases/download/v1.2.1/MarkEasy-1.2.1-arm64-mac.zip) |
+| **Windows** 10 / 11 | x64 | [MarkEasy-Setup-1.2.1-x64.exe](https://github.com/MarvenGong/markeasy/releases/download/v1.2.1/MarkEasy-Setup-1.2.1-x64.exe)（安装版） / [MarkEasy-1.2.1-win-x64.zip](https://github.com/MarvenGong/markeasy/releases/download/v1.2.1/MarkEasy-1.2.1-win-x64.zip)（免安装，解压即用） |
 
 历史版本与更新说明见 [Releases](https://github.com/MarvenGong/markeasy/releases)。
 
@@ -47,6 +47,7 @@ MarkEasy 是一款基于 Electron 的桌面 Markdown 编辑器，支持 macOS �
 - **表格不再手敲** — 从 Excel / 企业微信微盘 / 在线表格复制，粘贴即是对齐好的 Markdown 表格
 - **AI 生成的 HTML 直接嵌入** — 业务看板、流程图、分析报告等 HTML 单文件拖进来，自动存到 `assets/`，在文档里以 iframe 实时展示，脚本与交互照常运行
 - **原生桌面体验** — 原生菜单、右键菜单与对话框；删除文件进废纸篓 / 回收站；双击 `.md` 直接用 MarkEasy 打开
+- **文档之间一拖就连** — 多标签页同时打开多个文档；从文件树把文档拖进来就生成跳转链接，预览中点击即打开
 - **跨平台无差异** — macOS 与 Windows 功能一致，快捷键自动适配 `⌘` / `Ctrl`；保留文件原有换行符（LF / CRLF），多平台协作不产生无意义的改动
 
 ---
@@ -67,6 +68,17 @@ MarkEasy 是一款基于 Electron 的桌面 Markdown 编辑器，支持 macOS �
   把文件树里的文档拖到编辑器中，在落点插入相对路径链接 `[周会](../会议/周会.md)`；拖到选中的文字上，选中文字直接变成链接。在预览中点击链接即在新标签打开目标文档（已打开则切换），支持 `#标题` 锚点；编辑器中按住 `Mod` 点击链接也能打开。拖入图片生成图片引用，拖到标签栏则直接打开。
 - **记住工作现场**
   重启后自动恢复上次打开的文件夹、展开的目录和所有标签页。
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/tabs.png" alt="多标签页" /></td>
+    <td><img src="docs/screenshots/tabs-links.png" alt="拖拽生成文档链接" /></td>
+  </tr>
+  <tr>
+    <td align="center">多标签页：未保存的标签显示圆点，标签多时可从列表切换</td>
+    <td align="center">从文件树拖入文档，自动生成跳转链接</td>
+  </tr>
+</table>
 
 ### 2. 编辑与预览
 
@@ -287,7 +299,7 @@ markeasy/
 
 ## 更新日志
 
-### v1.2.2（2026-12-02）
+### v1.2.2（开发中，尚未发布安装包）
 - 预览默认 **回车即换行**：编辑区按一次回车，预览中即换行，无需空一行；设置 → 预览中可关闭，恢复 Markdown 标准行为
 
 ### v1.2.1（2026-12-01）

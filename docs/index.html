@@ -320,6 +320,48 @@
     .codecard .rendered table { min-width: 0; font-size: 14px; border: 1px solid var(--border); }
     .codecard .rendered th, .codecard .rendered td { padding: 8px 12px; border: 1px solid var(--border); }
     .codecard .rendered thead th { background: var(--bg-soft); }
+    .pill-new { color: var(--text); }
+    .pill-new:hover { text-decoration: none; border-color: var(--accent); }
+    .pill .new {
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+    }
+    .new-block {
+      margin-top: 56px;
+      padding: 8px 40px 56px;
+      border-radius: 22px;
+      border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+      background: linear-gradient(180deg, var(--accent-soft), transparent 70%);
+    }
+    .new-block .feature:first-child { margin-top: 48px; }
+    .tag-new { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; }
+    .steps {
+      list-style: none;
+      margin: 18px 0 4px;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      counter-reset: step;
+    }
+    .steps li {
+      position: relative;
+      padding: 12px 12px 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      font-size: 13px;
+      color: var(--text-soft);
+      counter-increment: step;
+      min-width: 0;
+    }
+    .steps li b { display: block; color: var(--text); font-size: 14px; margin-bottom: 2px; }
+    .steps li b::before { content: counter(step) '. '; color: var(--accent); }
+    .steps li code { font-size: 11.5px; white-space: nowrap; }
     .mini-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 88px; }
     .mini {
       padding: 20px;
@@ -424,12 +466,14 @@
       .privacy, .feature { grid-template-columns: 1fr; gap: 32px; }
       .feature.rev .feature-text { order: 0; }
       .feature { margin-top: 64px; }
+      .new-block { padding: 4px 20px 40px; }
       .nav-links { display: none; }
       .nav .btn { margin-left: auto; }
     }
     @media (max-width: 640px) {
       .wrap { padding: 0 18px; }
-      .pillars, .mini-grid, .downloads, .fit, .duo { grid-template-columns: 1fr; }
+      .pillars, .mini-grid, .downloads, .fit, .duo, .steps { grid-template-columns: 1fr; }
+      .new-block { padding: 0 14px 32px; margin-left: -4px; margin-right: -4px; }
       .hero { padding-top: 56px; }
       .hero .lead { font-size: 17px; }
       .flow-row { flex-direction: column; align-items: stretch; }
@@ -456,6 +500,7 @@
     <div class="wrap">
       <a class="brand" href="#top"><img src="logo.png" alt="" />MarkEasy</a>
       <div class="nav-links">
+        <a href="#new">新功能</a>
         <a href="#privacy">隐私</a>
         <a href="#features">功能</a>
         <a href="#compare">对比</a>
@@ -470,7 +515,7 @@
   <header class="hero" id="top">
     <div class="wrap">
       <img class="hero-logo" src="logo.png" alt="MarkEasy Logo" />
-      <div class="pill"><b>●</b> <span data-version-label>v1.2.0</span> · 免费开源 · macOS / Windows</div>
+      <a class="pill pill-new" href="#new"><b class="new">NEW</b> <span data-version-label>v1.2.1</span> 新增：多标签页 · 拖拽生成文档链接 <span aria-hidden="true">→</span></a>
       <h1>写在<span class="grad">你自己硬盘上</span>的<br />Markdown 编辑器</h1>
       <p class="lead">打开任意文件夹就是笔记库，所有内容都是普通的 <code>.md</code> 文件。<br />不联网、不要账号、不收集任何数据，换任何编辑器都能接着用。</p>
       <div class="hero-cta">
@@ -561,13 +606,49 @@
         <p class="lead">截图、表格、图表、代码，这些最费时间的环节，MarkEasy 都帮你自动处理成标准的 Markdown。</p>
       </div>
 
+      <div id="new" class="new-block">
+        <div class="feature">
+          <div class="feature-text">
+            <span class="tag tag-new">NEW · v1.2</span>
+            <h3>多标签页：同时打开多个文档</h3>
+            <p>像浏览器一样在多个文档之间切换，写需求时对照会议纪要、看方案时翻着周报，都不用来回找文件。</p>
+            <ul>
+              <li>单击文件树：已打开的文档直接切过去，没打开的在新标签中打开</li>
+              <li>每个标签独立的撤销历史、光标位置和预览滚动位置</li>
+              <li>未保存的标签显示圆点；关闭时提示「保存 / 不保存 / 取消」，关窗口时汇总提醒</li>
+              <li>标签多了横向滚动，支持拖动排序和「所有标签页」列表；重启后全部恢复</li>
+            </ul>
+          </div>
+          <div class="shot"><img src="screenshots/tabs.png" alt="多标签页：未保存的标签显示圆点，标签多时可从列表快速切换" loading="lazy" /></div>
+        </div>
+
+        <div class="feature rev">
+          <div class="feature-text">
+            <span class="tag tag-new">NEW · v1.2</span>
+            <h3>拖一下，文档之间就连起来了</h3>
+            <p>把左侧文件树里的文档拖进正在编辑的文档，自动生成跳转链接；在预览中点击，就在新标签里打开它。</p>
+            <ol class="steps">
+              <li><b>拖</b><span>从文件树拖动文档到编辑器</span></li>
+              <li><b>生成</b><span>自动插入 <code>[周会](周会.md)</code></span></li>
+              <li><b>点开</b><span>预览中点击，新标签打开</span></li>
+            </ol>
+            <ul>
+              <li>使用相对路径，整个文件夹拷走、换到 Windows 都不会失效</li>
+              <li>先选中一段文字再拖上去，选中的文字直接变成链接</li>
+              <li>支持 <code>#标题</code> 锚点；编辑器中按住 <kbd>⌘</kbd> / <kbd>Ctrl</kbd> 点击链接也能打开</li>
+              <li>标准 Markdown 链接，GitHub、Typora、VS Code 里一样能点</li>
+            </ul>
+          </div>
+          <div class="shot"><img src="screenshots/tabs-links.png" alt="从文件树拖拽文档生成跳转链接" loading="lazy" /></div>
+        </div>
+      </div>
+
       <div class="feature">
         <div class="feature-text">
           <span class="tag">文件树</span>
           <h3>打开文件夹，就是笔记库</h3>
           <p>左侧文件树管理目录，中间写、右边看，三种视图一键切换。</p>
           <ul>
-            <li>多标签页同时打开多个文件，未保存的标签有圆点提示，关闭前会询问</li>
             <li>任意层级目录按需加载，再深也不卡</li>
             <li>右键新建文件 / 文件夹、重命名、移到废纸篓、在 Finder / 资源管理器中显示</li>
             <li>在别的编辑器里改了文件，这里自动刷新；有未保存修改时不会被覆盖</li>
@@ -797,7 +878,7 @@
     <div class="wrap">
       <div class="center">
         <span class="eyebrow">下载</span>
-        <h2>免费下载 MarkEasy <span data-version-label>v1.2.0</span></h2>
+        <h2>免费下载 MarkEasy <span data-version-label>v1.2.1</span></h2>
         <p class="lead">安装包直接从 GitHub Releases 下载，没有中间商，也没有捆绑软件。</p>
       </div>
       <div class="downloads">
@@ -805,8 +886,8 @@
           <div class="dl-head"><svg><use href="#i-apple" /></svg><h3>macOS</h3><span class="rec">推荐你的系统</span></div>
           <p>Apple Silicon（M1 / M2 / M3 / M4 芯片）</p>
           <div class="dl-btns">
-            <a class="btn btn-primary" data-file="MarkEasy-{v}-arm64.dmg" href="https://github.com/MarvenGong/markeasy/releases/download/v1.2.0/MarkEasy-1.2.0-arm64.dmg"><span>DMG 安装包<small>推荐，拖到「应用程序」即可</small></span><svg><use href="#i-down" /></svg></a>
-            <a class="btn" data-file="MarkEasy-{v}-arm64-mac.zip" href="https://github.com/MarvenGong/markeasy/releases/download/v1.2.0/MarkEasy-1.2.0-arm64-mac.zip"><span>ZIP 压缩包<small>解压即用</small></span><svg><use href="#i-down" /></svg></a>
+            <a class="btn btn-primary" data-file="MarkEasy-{v}-arm64.dmg" href="https://github.com/MarvenGong/markeasy/releases/download/v1.2.1/MarkEasy-1.2.1-arm64.dmg"><span>DMG 安装包<small>推荐，拖到「应用程序」即可</small></span><svg><use href="#i-down" /></svg></a>
+            <a class="btn" data-file="MarkEasy-{v}-arm64-mac.zip" href="https://github.com/MarvenGong/markeasy/releases/download/v1.2.1/MarkEasy-1.2.1-arm64-mac.zip"><span>ZIP 压缩包<small>解压即用</small></span><svg><use href="#i-down" /></svg></a>
           </div>
           <p class="dl-tip">首次打开：在「应用程序」中<b>右键 → 打开</b>，或在「系统设置 → 隐私与安全性」中点「仍要打开」。</p>
         </div>
@@ -814,8 +895,8 @@
           <div class="dl-head"><svg><use href="#i-win" /></svg><h3>Windows</h3><span class="rec">推荐你的系统</span></div>
           <p>Windows 10 / 11，64 位（x64）</p>
           <div class="dl-btns">
-            <a class="btn btn-primary" data-file="MarkEasy-Setup-{v}-x64.exe" href="https://github.com/MarvenGong/markeasy/releases/download/v1.2.0/MarkEasy-Setup-1.2.0-x64.exe"><span>安装版 .exe<small>可选择安装目录，创建桌面快捷方式</small></span><svg><use href="#i-down" /></svg></a>
-            <a class="btn" data-file="MarkEasy-{v}-win-x64.zip" href="https://github.com/MarvenGong/markeasy/releases/download/v1.2.0/MarkEasy-1.2.0-win-x64.zip"><span>免安装版 .zip<small>解压即用，适合放在 U 盘</small></span><svg><use href="#i-down" /></svg></a>
+            <a class="btn btn-primary" data-file="MarkEasy-Setup-{v}-x64.exe" href="https://github.com/MarvenGong/markeasy/releases/download/v1.2.1/MarkEasy-Setup-1.2.1-x64.exe"><span>安装版 .exe<small>可选择安装目录，创建桌面快捷方式</small></span><svg><use href="#i-down" /></svg></a>
+            <a class="btn" data-file="MarkEasy-{v}-win-x64.zip" href="https://github.com/MarvenGong/markeasy/releases/download/v1.2.1/MarkEasy-1.2.1-win-x64.zip"><span>免安装版 .zip<small>解压即用，适合放在 U 盘</small></span><svg><use href="#i-down" /></svg></a>
           </div>
           <p class="dl-tip">出现「Windows 已保护你的电脑」时，点<b>更多信息 → 仍要运行</b>。</p>
         </div>
@@ -843,6 +924,10 @@
         <details>
           <summary>用 MarkEasy 写的文件，在别的编辑器里能打开吗？</summary>
           <p>能。MarkEasy 只写标准 Markdown；调整过尺寸的图片和嵌入的 HTML 使用标准的 <code>&lt;img&gt;</code>、<code>&lt;iframe&gt;</code> 写法，GitHub、Typora、VS Code 等都能正常显示。</p>
+        </details>
+        <details>
+          <summary>拖拽生成的文档链接，换个地方还能用吗？</summary>
+          <p>能。链接使用相对路径（如 <code>../会议/周会.md</code>），整个笔记文件夹拷到别的电脑、在 macOS 和 Windows 之间互拷都不会失效，在 GitHub、Typora、VS Code 中也能点击跳转。注意：在文件树中给被链接的文档改名或移动后，指向它的链接目前不会自动更新。</p>
         </details>
         <details>
           <summary>可以和 Git、网盘一起用来同步吗？</summary>
@@ -893,7 +978,7 @@
   <script>
     (function () {
       // 发新版本时只需要改这里（同时把 HTML 中的默认链接一并更新，保证不执行脚本时也能下载）
-      var VERSION = '1.2.0';
+      var VERSION = '1.2.1';
       var BASE = 'https://github.com/MarvenGong/markeasy/releases/download/v' + VERSION + '/';
       document.querySelectorAll('[data-file]').forEach(function (a) {
         a.href = BASE + a.getAttribute('data-file').replace('{v}', VERSION);

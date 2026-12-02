@@ -200,6 +200,56 @@ module.exports = async function ({ app, win }) {
     await js(`(async () => { const m = window.__markeasy; m.onMenuAction('view-mode', 'split'); m.state.settings = await window.api.settings.set({ codeTheme: 'github' }); m.preview.applySettings(m.state.settings); })()`);
     await sleep(300);
 
+    // 多标签 + 从文件树拖拽生成文档链接
+    const reqDoc = path.join(root, '02 项目/MarkEasy/需求清单.md');
+    fs.writeFileSync(
+      reqDoc,
+      '# 需求清单\n\n## v1.2 迭代\n\n- [x] 多标签页：同时打开多个文档\n- [x] 拖拽生成文档链接\n- [ ] 导出 PDF\n\n## 相关文档\n\n- 评审结论：\n- 技术方案：\n\n> 从左侧文件树把文档拖到编辑器，即可生成跳转链接；在预览中点击链接直接打开。\n'
+    );
+    await js(`(async () => { const m = window.__markeasy; m.state.settings = await window.api.settings.set({ viewMode: 'split', previewWidth: 'normal' }); m.onMenuAction('view-mode', 'split'); })()`);
+    await js(`window.__markeasy.openFile(${JSON.stringify(path.join(root, '03 学习/Electron 笔记.md'))})`);
+    // 该文件在主界面截图时已打开（且被标记为未保存），需强制从磁盘重新载入
+    await js(`window.__markeasy.openFile(${JSON.stringify(reqDoc)}, { force: true })`);
+    await js(`(async () => { const m = window.__markeasy; await m.tree.expand(${JSON.stringify(path.join(root, '01 会议纪要'))}); await m.tree.expand(${JSON.stringify(path.join(root, '03 学习'))}); })()`);
+    await sleep(500);
+    // 用真实的拖放事件把文件树中的文档拖到两行行尾
+    for (const [rel, line] of [['01 会议纪要/2026-11-17 周会.md', 10], ['03 学习/Electron 笔记.md', 11]]) {
+      const err = await js(`(() => { try {
+        const row = window.__markeasy.tree.findRow(${JSON.stringify(path.join(root, rel))}); if (!row) return 'no-row: ${rel}'; const dt = new DataTransfer();
+        row.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: dt }));
+        const cm = window.__markeasy.editor.cm; const c = cm.charCoords({ line: ${line}, ch: cm.getLine(${line}).length }, 'window');
+        document.querySelector('.CodeMirror-lines').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: c.right + 2, clientY: (c.top + c.bottom) / 2 }));
+        row.dispatchEvent(new DragEvent('dragend', { bubbles: true, dataTransfer: dt }));
+        return '';
+      } catch (e) { return String(e.stack || e); } })()`);
+      if (err) console.log('tabs-links:', err, await js(`window.__markeasy.state.file`));
+      await sleep(300);
+    }
+    await js(`window.__markeasy.save()`);
+    await js(`(() => { document.querySelectorAll('.toast').forEach(t => t.remove()); const cm = window.__markeasy.editor.cm; cm.setCursor({ line: 11, ch: cm.getLine(11).length }); })()`);
+    await sleep(800);
+    await shot('tabs-links.png');
+
+    // 多标签页：标签较多、两个未保存、展开「所有标签页」列表
+    for (const n of ['周报 W45', '周报 W46', '周报 W47', '周报 W48']) {
+      const f = mk(`04 周报/${n}.md`, `# ${n}\n\n- 本周完成：\n- 下周计划：\n`);
+      await js(`window.__markeasy.openFile(${JSON.stringify(f)})`);
+    }
+    await js(`(() => {
+      const m = window.__markeasy;
+      for (const name of ['周报 W47.md', '需求清单.md']) {
+        const t = m.state.tabs.find((t) => t.file.endsWith(name));
+        t.doc.replaceRange('- 待补充\\n', { line: 2, ch: 0 });
+        t.dirty = true;
+      }
+      m.activateTab(m.state.tabs.find((t) => t.file.endsWith('周报 W48.md')).file);
+    })()`);
+    await sleep(500);
+    await js(`(() => { document.querySelectorAll('.toast').forEach(t => t.remove()); document.querySelector('#tabbar .tabs-more').click(); })()`);
+    await sleep(400);
+    await shot('tabs.png');
+    await js(`(() => { document.querySelector('#tabbar .tabs-menu').hidden = true; const m = window.__markeasy; m.state.tabs.forEach((t) => { if (t.dirty) { t.doc.setValue(t.saved); t.dirty = false; } }); })()`);
+
     // 深色主题（回到周报文档）
     await js(`window.__markeasy.openFile(${JSON.stringify(doc)})`);
     await js(`window.__markeasy.tree.setActive(${JSON.stringify(doc)})`);
