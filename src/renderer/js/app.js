@@ -82,6 +82,7 @@
     if (prev.showHiddenFiles !== undefined && (prev.showHiddenFiles !== s.showHiddenFiles || prev.showAllFiles !== s.showAllFiles)) {
       tree.refresh();
     }
+    if (prev.previewBreaks !== undefined && prev.previewBreaks !== s.previewBreaks && state.file) renderPreview.flush();
     if (prev.imageFolder !== undefined && prev.imageFolder !== s.imageFolder) {
       ME.toast(`新粘贴的图片将保存到 “${s.imageFolder}/” 目录`, 'info');
     }

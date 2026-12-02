@@ -13,6 +13,7 @@ const DEFAULT_SETTINGS = Object.freeze({
   previewFontFamily: 'system', // system | serif
   lineHeight: 1.7,
   previewWidth: 'normal', // normal(860px) | wide(1200px) | full
+  previewBreaks: true, // 单个换行在预览中显示为换行（false 为 CommonMark 标准：需空一行才分段）
   codeTheme: 'github', // 代码块高亮主题，见 renderer/js/code-theme.js
   // 编辑器
   lineNumbers: false,

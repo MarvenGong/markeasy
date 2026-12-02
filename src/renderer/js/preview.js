@@ -434,6 +434,7 @@
       root.setProperty('--preview-font', ME.FONT_STACKS[s.previewFontFamily] || ME.FONT_STACKS.system);
       root.setProperty('--preview-line-height', String(s.lineHeight));
       root.setProperty('--preview-max-width', PREVIEW_WIDTHS[s.previewWidth] || PREVIEW_WIDTHS.normal);
+      md.setOptions({ breaks: s.previewBreaks !== false });
       ME.codeTheme.apply(s.codeTheme);
       if (this.resizer.img) this.resizer.place();
     }
