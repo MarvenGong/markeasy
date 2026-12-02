@@ -272,15 +272,19 @@
       if (after.trim()) suffix = '\n\n';
       else if (to.line < cm.lastLine() && cm.getLine(to.line + 1).trim()) suffix = '\n';
       else if (to.line === cm.lastLine()) suffix = '\n';
+      let range = null;
       cm.operation(() => {
         if (before && !before.trim()) {
           // 去掉光标前的缩进，表格必须顶格
           cm.replaceRange('', { line: from.line, ch: 0 }, from);
         }
         cm.replaceSelection(prefix + text + suffix, 'end');
+        const endIdx = cm.indexFromPos(cm.getCursor()) - suffix.length;
+        range = { from: cm.posFromIndex(endIdx - text.length), to: cm.posFromIndex(endIdx) };
       });
       cm.scrollIntoView(null, 60);
       cm.focus();
+      return range;
     }
 
     pastePlain(text) {
@@ -492,6 +496,123 @@
         }
       });
       cm.focus();
+    }
+
+    /* ---------------- 工具栏：块级格式 ---------------- */
+
+    /** 选区覆盖的行（选区结束于行首时不含该行） */
+    selectedLines() {
+      const from = this.cm.getCursor('from');
+      const to = this.cm.getCursor('to');
+      let last = to.line;
+      if (to.line > from.line && to.ch === 0) last--;
+      return { first: from.line, last };
+    }
+
+    /** 标题：level 1-6；与当前级别相同或 level 为 0 时取消标题 */
+    heading(level) {
+      const cm = this.cm;
+      if (this.inCodeBlock()) return;
+      const { first, last } = this.selectedLines();
+      cm.operation(() => {
+        for (let l = first; l <= last; l++) {
+          const line = cm.getLine(l);
+          const m = /^( {0,3})(#{1,6})(?:[ \t]+|$)/.exec(line);
+          const cur = m ? m[2].length : 0;
+          const strip = m ? m[0].length : 0;
+          const next = level && cur !== level ? '#'.repeat(level) + ' ' : '';
+          if (first !== last && !line.trim()) continue;
+          cm.replaceRange(next, { line: l, ch: 0 }, { line: l, ch: strip });
+        }
+      });
+      cm.focus();
+    }
+
+    /** 列表：kind = 'ul' | 'ol'；选中的行都已是该类列表时取消，否则转换为该列表 */
+    list(kind) {
+      const cm = this.cm;
+      if (this.inCodeBlock()) return;
+      const { first, last } = this.selectedLines();
+      const re = /^(\s*)([-*+]|\d{1,9}[.)])[ \t]+/;
+      const lines = [];
+      for (let l = first; l <= last; l++) lines.push(l);
+      const targets = lines.filter((l) => first === last || cm.getLine(l).trim());
+      const isKind = (l) => {
+        const m = re.exec(cm.getLine(l));
+        return m && (kind === 'ol' ? /\d/.test(m[2]) : !/\d/.test(m[2]));
+      };
+      const remove = targets.length > 0 && targets.every(isKind);
+      cm.operation(() => {
+        let n = 1;
+        for (const l of targets) {
+          const line = cm.getLine(l);
+          const m = re.exec(line);
+          const indent = m ? m[1] : /^\s*/.exec(line)[0];
+          const strip = m ? m[0].length : indent.length;
+          const mark = remove ? '' : kind === 'ol' ? `${n++}. ` : '- ';
+          cm.replaceRange(indent + mark, { line: l, ch: 0 }, { line: l, ch: strip });
+        }
+      });
+      cm.focus();
+    }
+
+    /** 代码块：有选中内容时包裹起来，否则插入空代码块并把光标放进去 */
+    codeBlock(lang = '') {
+      const cm = this.cm;
+      const sel = cm.getSelection().replace(/\n+$/, '');
+      const fence = /```/.test(sel) ? '````' : '```';
+      const range = this.insertBlock(`${fence}${lang}\n${sel}\n${fence}`);
+      if (!range) return;
+      if (sel) cm.setCursor({ line: range.to.line, ch: range.to.ch });
+      else cm.setCursor({ line: range.from.line + 1, ch: 0 });
+      cm.focus();
+    }
+
+    /** 插入表格：rows 含表头；插入后选中第一个表头单元格便于直接改名 */
+    insertTable(rows, cols) {
+      rows = Math.max(2, Math.min(100, Math.floor(rows) || 2));
+      cols = Math.max(1, Math.min(30, Math.floor(cols) || 1));
+      const cells = [Array.from({ length: cols }, (_, c) => `列${c + 1}`)];
+      for (let r = 1; r < rows; r++) cells.push(Array.from({ length: cols }, () => ''));
+      const md = ME.tablePaste.toMarkdown({ cells, aligns: [], cols });
+      const range = this.insertBlock(md);
+      if (range) this.cm.setSelection({ line: range.from.line, ch: 2 }, { line: range.from.line, ch: 4 });
+      this.cm.focus();
+    }
+
+    /** 插入网络图片：选中的文字作为图片说明 */
+    insertImageUrl(url, alt) {
+      const cm = this.cm;
+      const sel = cm.getSelection();
+      const text = Editor.escapeLinkText(sel && !sel.includes('\n') ? sel : alt || '图片');
+      const href = String(url).trim().replace(/[ ()<>]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+      cm.replaceSelection(`![${text}](${href})`, 'end');
+      cm.focus();
+    }
+
+    /** 插入本地图片：复制到附件目录后插入相对路径 */
+    async insertImagePaths(paths) {
+      const mdPath = this.opts.getFilePath();
+      if (!mdPath || !paths || !paths.length) return 0;
+      const bookmark = this.cm.setBookmark(this.cm.getCursor('to'), { insertLeft: false });
+      const snippets = [];
+      for (const p of paths) {
+        try {
+          const saved = await window.api.image.copyFile(mdPath, p);
+          const alt = Editor.escapeLinkText(path.basename(saved.name).replace(/\.[^.]+$/, ''));
+          snippets.push(`![${alt}](${saved.relPath})`);
+        } catch (err) {
+          ME.toast(`「${path.basename(p)}」插入失败：${err.message}`, 'error');
+        }
+      }
+      const at = bookmark.find() || this.cm.getCursor();
+      bookmark.clear();
+      if (!snippets.length) return 0;
+      const text = snippets.join('\n');
+      this.cm.setSelection(at, at);
+      this.cm.replaceSelection(text, 'end');
+      this.cm.focus();
+      return snippets.length;
     }
 
     format(kind) {

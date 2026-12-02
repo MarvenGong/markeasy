@@ -22,7 +22,7 @@
   };
   let tabSeq = 0;
 
-  let tree, editor, preview, settingsPanel, viewer, tabBar;
+  let tree, editor, preview, settingsPanel, viewer, tabBar, mdToolbar;
 
   /* ================================================================ 图片 / 其它文件 */
 
@@ -78,6 +78,8 @@
     editor.applySettings(s);
     preview.applySettings(s);
     applyViewMode(s.viewMode);
+    $('md-toolbar').hidden = s.showFormatToolbar === false;
+    if (prev.showFormatToolbar !== undefined && prev.showFormatToolbar !== s.showFormatToolbar) requestAnimationFrame(() => editor.refresh());
     applySidebar(s.sidebarVisible, s.sidebarWidth);
     if (prev.showHiddenFiles !== undefined && (prev.showHiddenFiles !== s.showHiddenFiles || prev.showAllFiles !== s.showAllFiles)) {
       tree.refresh();
@@ -195,6 +197,7 @@
     $('doc-path').textContent = state.file && state.root ? path.relative(state.root, path.dirname(state.file)) : '';
     $('workspace').classList.toggle('has-file', !!state.file);
     tabBar.render(tabLabels(), state.activeId);
+    mdToolbar.setEnabled(!!state.file);
     const dirtyTabs = state.tabs.filter((t) => t.dirty);
     api.setDocState({
       title: name ? `${name} — MarkEasy` : 'MarkEasy',
@@ -904,6 +907,13 @@
     });
     editor.setReadOnly(true);
 
+    mdToolbar = new ME.MdToolbar($('md-toolbar'), {
+      editor,
+      canEdit: () => !!state.file,
+      pickImages: () => api.dialog.pickImages({ defaultPath: state.file ? path.dirname(state.file) : state.root })
+    });
+    mdToolbar.setEnabled(false);
+
     tabBar = new ME.TabBar($('tabbar'), {
       onActivate: (id) => activateTab(tabById(id)),
       onClose: (id) => closeTab(tabById(id)),
@@ -999,6 +1009,9 @@
     },
     get preview() {
       return preview;
+    },
+    get mdToolbar() {
+      return mdToolbar;
     },
     get tabBar() {
       return tabBar;

@@ -64,7 +64,10 @@
         </div>
 
         <section id="workspace" class="workspace mode-split">
-          <div id="editor-pane" class="pane editor-pane"><div id="editor" class="editor"></div></div>
+          <div id="editor-pane" class="pane editor-pane">
+            <div id="md-toolbar" class="md-toolbar" role="toolbar" aria-label="格式工具栏"></div>
+            <div id="editor" class="editor"></div>
+          </div>
           <div class="pane-divider"></div>
           <div id="preview-pane" class="pane preview-pane">
             <article id="preview" class="markdown-body"></article>
@@ -152,6 +155,7 @@
             </section>
             <section class="settings-page" role="tabpanel" data-page="editor">
               <h3>编辑器</h3>
+              <label class="row"><span>显示格式工具栏<small>编辑区上方的加粗、标题、列表、图片、表格等按钮</small></span><input type="checkbox" name="showFormatToolbar" class="switch" /></label>
               <label class="row"><span>显示行号</span><input type="checkbox" name="lineNumbers" class="switch" /></label>
               <label class="row"><span>自动换行</span><input type="checkbox" name="lineWrapping" class="switch" /></label>
               <label class="row">
@@ -298,6 +302,7 @@
     <script src="js/tree.js"></script>
     <script src="js/tabs.js"></script>
     <script src="js/editor.js"></script>
+    <script src="js/md-toolbar.js"></script>
     <script src="js/code-theme.js"></script>
     <script src="js/image-resize.js"></script>
     <script src="js/preview.js"></script>

@@ -1194,3 +1194,235 @@ body.tree-dragging .workspace.has-file .editor-pane {
   outline: 2px dashed var(--accent-soft);
   outline-offset: -4px;
 }
+
+/* ---------------------------------------------------------------- 格式工具栏 */
+
+.md-toolbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  user-select: none;
+}
+.md-toolbar::-webkit-scrollbar {
+  display: none;
+}
+.md-toolbar[hidden] {
+  display: none;
+}
+.md-toolbar.disabled {
+  opacity: 0.45;
+}
+.tb-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-soft);
+  font: inherit;
+  cursor: pointer;
+}
+.tb-btn:hover:not(:disabled),
+.tb-btn.open {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.tb-btn:active:not(:disabled) {
+  background: var(--bg-active);
+}
+.tb-btn:disabled {
+  cursor: default;
+}
+.tb-wide {
+  padding: 0 8px;
+}
+.tb-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.tb-glyph {
+  font-size: 15px;
+  line-height: 1;
+  width: 16px;
+  text-align: center;
+}
+.tb-h {
+  font-weight: 700;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+.tb-b {
+  font-weight: 800;
+}
+.tb-i {
+  font-style: italic;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+.tb-caret {
+  opacity: 0.6;
+  margin-left: 1px;
+}
+.tb-sep {
+  flex: none;
+  width: 1px;
+  height: 16px;
+  margin: 0 5px;
+  background: var(--border);
+}
+
+/* 弹出层（挂在 body 上，避免被工具栏的横向滚动裁切） */
+.tb-pop {
+  position: fixed;
+  z-index: 120;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  padding: 4px;
+}
+.tb-menu {
+  min-width: 190px;
+  max-height: 60vh;
+  overflow: auto;
+}
+.tb-menu-code {
+  width: 220px;
+}
+.tb-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.tb-menu-item:hover {
+  background: var(--bg-hover);
+}
+.tb-menu-item svg {
+  flex: none;
+  color: var(--text-soft);
+}
+.tb-menu-sep {
+  margin-top: 4px;
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 5px 5px;
+}
+.tb-hint {
+  margin-left: auto;
+  color: var(--text-mute);
+  font-size: 11px;
+  font-family: var(--editor-font, monospace);
+}
+.tb-hn {
+  font-weight: 700;
+}
+.tb-h1 { font-size: 20px; }
+.tb-h2 { font-size: 17px; }
+.tb-h3 { font-size: 15px; }
+.tb-h4 { font-size: 14px; }
+.tb-h5 { font-size: 13px; }
+.tb-h6 { font-size: 12px; color: var(--text-soft); }
+.tb-custom {
+  display: flex;
+  gap: 6px;
+  padding: 6px 4px 2px;
+  margin-top: 4px;
+  border-top: 1px solid var(--border);
+}
+.tb-custom input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-soft);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  outline: none;
+}
+.tb-custom input:focus {
+  border-color: var(--accent);
+}
+.tb-custom .btn {
+  height: 28px;
+  padding: 0 12px;
+  font-size: 12.5px;
+}
+
+.tb-menu-code .tb-menu {
+  max-height: 268px;
+  overflow: auto;
+}
+.tb-menu-code .tb-menu-item {
+  min-height: 26px;
+  padding: 2px 10px;
+}
+
+/* 表格选择器 */
+.tb-table {
+  padding: 8px 8px 4px;
+}
+.tb-table-label {
+  font-size: 12px;
+  color: var(--text-soft);
+  margin-bottom: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.tb-grid {
+  display: grid;
+  gap: 3px;
+}
+.tb-grid i {
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg-soft);
+  cursor: pointer;
+}
+.tb-grid i.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.tb-table-form {
+  align-items: center;
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--text-soft);
+}
+.tb-table-form label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.tb-table-form input {
+  width: 52px;
+  flex: none;
+}
+.tb-table-form .btn {
+  margin-left: auto;
+}

@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('api', {
 
   dialog: {
     openFolder: () => call('dialog:openFolder'),
+    pickImages: (opts) => call('dialog:pickImages', opts),
     ask: (opts) => call('dialog:ask', opts)
   },
 

@@ -215,6 +215,18 @@ function registerIpc() {
   );
 
   ipcMain.handle(
+    'dialog:pickImages',
+    wrap(async ({ defaultPath } = {}) => {
+      const r = await dialog.showOpenDialog(mainWindow, {
+        title: '选择图片',
+        defaultPath: defaultPath || undefined,
+        properties: ['openFile', 'multiSelections'],
+        filters: [{ name: '图片', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'ico', 'avif'] }]
+      });
+      return r.canceled ? [] : r.filePaths.map(canonical);
+    })
+  );
+  ipcMain.handle(
     'dialog:openFolder',
     wrap(async () => {
       const r = await dialog.showOpenDialog(mainWindow, {

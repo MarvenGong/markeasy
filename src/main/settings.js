@@ -16,6 +16,7 @@ const DEFAULT_SETTINGS = Object.freeze({
   previewBreaks: true, // 单个换行在预览中显示为换行（false 为 CommonMark 标准：需空一行才分段）
   codeTheme: 'github', // 代码块高亮主题，见 renderer/js/code-theme.js
   // 编辑器
+  showFormatToolbar: true, // 编辑区上方的格式工具栏
   lineNumbers: false,
   lineWrapping: true,
   tabSize: 2,

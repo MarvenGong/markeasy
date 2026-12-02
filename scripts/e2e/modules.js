@@ -15,7 +15,8 @@ module.exports = [
   require('./modules/code-block'),
   require('./modules/tabs'),
   require('./modules/doc-links'),
-  require('./modules/line-breaks')
+  require('./modules/line-breaks'),
+  require('./modules/md-toolbar')
 ];
 
 /**
