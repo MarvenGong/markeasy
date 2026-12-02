@@ -1008,6 +1008,13 @@
     save,
     saveAll,
     closeTab: (file) => closeTab(file ? findTab(file) : active()),
+    /** 自动化测试：恢复默认设置（可附加覆盖项）并立即应用，保证各测试模块互不影响 */
+    async resetSettings(patch = {}) {
+      const prev = state.settings;
+      state.settings = await api.settings.reset();
+      if (Object.keys(patch).length) state.settings = await api.settings.set(patch);
+      applySettings(prev);
+    },
     activateTab: (file) => activateTab(findTab(file)),
     onMenuAction
   };

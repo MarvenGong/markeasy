@@ -212,9 +212,18 @@ npm start
 # 开发模式（自动打开开发者工具）
 npm run dev
 
-# 测试：单元测试（路径/快捷键/文件名校验，含 Windows 路径用例）+ 端到端自测
-# 端到端自测会改写系统剪贴板
+# 测试：单元测试（路径/快捷键/文件名校验，含 Windows 路径用例，约 1 秒）
+#     + 端到端测试：默认只跑本次改动涉及的功能模块
 npm test
+npm run test:all                          # 单元测试 + 全量端到端测试
+
+# 端到端测试按功能拆分为独立模块（会改写系统剪贴板）
+npm run test:e2e                          # 只跑改动涉及的模块（未提交的改动；没有则取最近一次提交）
+npm run test:e2e -- --only=tabs,doc-links # 指定模块
+npm run test:e2e -- --changed=main        # 与某个分支 / 提交比较
+npm run test:e2e -- --dry-run             # 只看会跑哪些模块
+npm run test:e2e:all                      # 全量
+npm run test:e2e:list                     # 列出所有模块
 
 # 重新生成 README 截图到 docs/screenshots/
 npm run screenshots
@@ -227,6 +236,7 @@ npm run dist:mac    # dmg + zip（arm64）
 npm run dist:win    # NSIS 安装包 + zip（x64），在 macOS 上也可交叉打包
 ```
 
+> - 新增功能时在 `scripts/e2e/modules/` 下新建测试模块，`covers` 中列出该功能涉及的源码文件，并加入 `modules.js`；改到这些文件时 `npm run test:e2e` 会自动运行它。改动 `app.js`、`main.js` 等公共文件时只加跑冒烟模块（tree、tabs），需要全面回归请用 `test:e2e:all`。
 > - 所有 npm 脚本通过 `scripts/run-electron.js` 启动，macOS / Windows 终端（含 PowerShell、cmd）下用法一致。
 > - 国内网络可在项目 `.npmrc` 中使用 npmmirror 镜像下载 Electron 及 electron-builder 二进制（已默认配置）。
 
@@ -263,7 +273,11 @@ markeasy/
 │   ├── run-electron.js       # 跨平台启动 Electron（npm start / test 使用）
 │   ├── after-pack.js         # macOS 打包后 ad-hoc 签名
 │   ├── unit-test.js          # 单元测试（Node 直接运行）
-│   ├── e2e-test.js           # 端到端自测
+│   ├── test-e2e.js           # 端到端测试选择器（按改动 / 指定 / 全量）
+│   ├── e2e/
+│   │   ├── index.js          #   测试入口：逐个模块重置状态后运行，输出汇总
+│   │   ├── modules.js        #   模块清单、公共文件与冒烟模块
+│   │   └── modules/          #   按功能拆分的测试模块（tree、tabs、doc-links…）
 │   └── screenshot.js         # 生成 README 截图
 └── src/
     ├── main/                 # 主进程

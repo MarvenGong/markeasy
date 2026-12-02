@@ -3,7 +3,7 @@
  * 跨平台启动 Electron（替代 `env -u X VAR=1 electron .` 这类只能在 macOS/Linux shell 用的写法）
  *
  *   node scripts/run-electron.js [--dev]
- *   node scripts/run-electron.js --test=scripts/e2e-test.js [--screenshot=out.png]
+ *   node scripts/run-electron.js --test=scripts/e2e/index.js [--screenshot=out.png]
  *
  * --test       自动化脚本路径（设置 MARKEASY_TEST_SCRIPT），并使用独立的临时用户数据目录
  * --screenshot 自测截图输出路径（默认系统临时目录 markeasy-shot.png）
