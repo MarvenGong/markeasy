@@ -323,6 +323,30 @@ body.platform-darwin .markdown-body .html-embed.is-max .html-embed-bar {
   background: rgba(127, 127, 127, 0.04);
 }
 
+/* 拆分视图：预览表格可直接编辑 */
+.markdown-body table.table-editable {
+  overflow: visible;
+}
+.markdown-body table.table-editable th,
+.markdown-body table.table-editable td {
+  cursor: text;
+}
+.markdown-body table.table-editable th[contenteditable='true']:focus,
+.markdown-body table.table-editable td[contenteditable='true']:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  background: var(--bg);
+}
+.markdown-body table.table-editable td.active-row,
+.markdown-body table.table-editable th.active-row,
+.markdown-body table.table-editable td.active-col,
+.markdown-body table.table-editable th.active-col {
+  background: var(--accent-soft);
+}
+.markdown-body table.table-editable .active-cell {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
 .markdown-body kbd {
   font-size: 0.8em;
 }

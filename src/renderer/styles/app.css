@@ -72,7 +72,9 @@ body:not(.ready) .app {
 }
 
 body.resizing,
-body.resizing * {
+body.resizing *,
+body.resizing-panes,
+body.resizing-panes * {
   cursor: col-resize !important;
 }
 
@@ -381,8 +383,27 @@ button {
 
 .pane-divider {
   flex: none;
+  position: relative;
+  width: 9px;
+  margin-left: -4px;
+  margin-right: -4px;
+  z-index: 6;
+  cursor: col-resize;
+}
+.pane-divider::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
   width: 1px;
   background: var(--border);
+  transition: background 0.12s;
+}
+.pane-divider:hover::before,
+body.resizing-panes .pane-divider::before {
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent-soft);
 }
 
 .editor-pane {
@@ -399,6 +420,52 @@ button {
   overflow: auto;
   background: var(--bg);
   user-select: text;
+}
+
+/* 拆分视图：分隔线可拖动，比例由设置持久化 */
+.workspace.mode-split .editor-pane {
+  flex: 0 0 var(--split-ratio, 50%);
+}
+.workspace.mode-split .preview-pane {
+  flex: 1 1 0;
+}
+.workspace.mode-edit .editor-pane,
+.workspace.mode-preview .preview-pane {
+  flex: 1 1 0;
+}
+
+/* 预览表格编辑工具栏：挂在预览滚动容器上，不参与 Markdown 渲染 */
+.table-edit-bar {
+  position: absolute;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  max-width: calc(100% - 16px);
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+  font-size: 11px;
+  user-select: none;
+}
+.table-edit-bar[hidden] {
+  display: none;
+}
+.table-edit-bar button {
+  padding: 3px 6px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-soft);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.table-edit-bar button:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .workspace.mode-edit .preview-pane,

@@ -6,6 +6,7 @@
   const { path, escapeHtml, isMarkdown } = ME;
 
   let slugCounts = new Map();
+  let tableSeq = 0;
 
   function slugify(text) {
     const base =
@@ -43,6 +44,12 @@
         const inner = this.parser.parseInline(tokens);
         const id = slugify(inner);
         return `<h${depth} id="${escapeHtml(id)}">${inner}</h${depth}>\n`;
+      },
+      /** 给每个表格打上序号与形状，便于预览区编辑时精确对应源码中的表格 */
+      table(token) {
+        const html = marked.Renderer.prototype.table.call(this, token);
+        const attrs = ` data-md-table="${tableSeq++}" data-md-shape="${token.rows.length}:${token.header.length}"`;
+        return html.replace('<table>', '<table' + attrs + '>');
       }
     }
   });
@@ -85,7 +92,20 @@
   }
 
   function signatureOf(node) {
-    if (node.nodeType === 1) return node.outerHTML;
+    if (node.nodeType === 1) {
+      // 表格的可编辑标记是渲染后附加的，不应导致整块被替换（否则编辑时会丢失焦点）
+      if (node.tagName === 'TABLE' || node.querySelector('table')) {
+        const clone = node.cloneNode(true);
+        clone.querySelectorAll('td, th').forEach((c) => {
+          c.removeAttribute('contenteditable');
+          c.removeAttribute('data-row');
+          c.removeAttribute('data-col');
+          c.classList.remove('active-cell', 'active-row', 'active-col');
+        });
+        return 'TABLE' + clone.outerHTML;
+      }
+      return node.outerHTML;
+    }
     if (node.nodeType === 3) return '#text:' + node.textContent;
     return '#' + node.nodeType + ':' + node.textContent;
   }
@@ -113,6 +133,26 @@
         onCommit: (img, w, h) => this.commitImageSize(img, w, h),
         onReset: (img) => this.commitImageSize(img, null, null)
       });
+      this.tableBlocks = [];
+      this.tableEditing = false;
+      this.pendingTableFocus = null;
+      this.tableEditor = new ME.TableEditor(scroller, {
+        onEdit: (req) => this.emitTableEdit(req),
+        onWarn: (msg) => ME.toast(msg, 'warn')
+      });
+    }
+
+    /** 仅在拆分视图允许直接编辑预览表格 */
+    setTableEditing(on) {
+      this.tableEditing = !!on;
+      this.tableEditor.setEnabled(this.tableEditing);
+      if (!this.tableEditing) this.pendingTableFocus = null;
+    }
+
+    emitTableEdit(req) {
+      if (!this.opts.onEditTable) return;
+      this.pendingTableFocus = req.focus ? { ...req.focus, index: req.index } : null;
+      this.opts.onEditTable(req);
     }
 
     /** 计算图片在「同地址图片」中的序号，交给外部写回源码 */
@@ -132,6 +172,8 @@
       this.baseDir = baseDir;
       slugCounts = new Map();
       const { front, body } = splitFrontMatter(source || '');
+      this.tableBlocks = ME.tableEdit.parse(source || '');
+      tableSeq = 0;
       let html = '';
       try {
         html = md.parse(body);
@@ -144,7 +186,26 @@
       const tpl = document.createElement('template');
       tpl.innerHTML = clean;
       this.patch(Array.from(tpl.content.childNodes));
+      this.tableEditor.refresh(this.tableBlocks);
       if (this.resizer.img && !this.resizer.img.isConnected) this.resizer.hide();
+      if (this.pendingTableFocus) this.restoreTableFocus(this.pendingTableFocus);
+      this.pendingTableFocus = null;
+    }
+
+    /** 结构编辑后把焦点放回新表格的对应单元格 */
+    restoreTableFocus({ index, row, col }) {
+      const table = this.el.querySelector(`table[data-md-table="${Number(index)}"]`);
+      if (!table) return;
+      const cell = table.rows[row] && table.rows[row].cells[col];
+      if (!cell) return;
+      cell.focus();
+      this.tableEditor.setTarget(table, cell);
+      const range = document.createRange();
+      range.selectNodeContents(cell);
+      range.collapse(false);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
     }
 
     /**
@@ -179,6 +240,8 @@
     clear() {
       this.el.replaceChildren();
       this.resizer.hide();
+      this.tableEditor.hide();
+      this.pendingTableFocus = null;
       document.body.classList.remove('embed-maximized');
     }
 
@@ -367,6 +430,8 @@
     }
 
     onClick(e) {
+      // 可编辑表格内按编辑处理，不触发链接跳转 / 图片查看
+      if (this.tableEditing && e.target.closest('table[data-table-editable="1"]')) return;
       const copyBtn = e.target.closest('.code-copy');
       if (copyBtn) {
         e.preventDefault();

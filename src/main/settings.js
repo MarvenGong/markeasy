@@ -30,6 +30,7 @@ const DEFAULT_SETTINGS = Object.freeze({
   showAllFiles: false,
   // 界面状态（自动记忆）
   viewMode: 'split', // edit | split | preview
+  splitRatio: 0.5, // 拆分视图中编辑区占比（0.2 ~ 0.8）
   sidebarVisible: true,
   sidebarWidth: 260,
   lastFolder: null,
@@ -71,7 +72,7 @@ class SettingsStore {
 
   reset() {
     // 只重置用户可配置项，保留界面状态
-    const keep = ['lastFolder', 'lastFile', 'openFiles', 'expandedDirs', 'sidebarWidth', 'sidebarVisible', 'viewMode', 'settingsTab'];
+    const keep = ['lastFolder', 'lastFile', 'openFiles', 'expandedDirs', 'sidebarWidth', 'sidebarVisible', 'viewMode', 'splitRatio', 'settingsTab'];
     const next = { ...DEFAULT_SETTINGS };
     for (const k of keep) next[k] = this.data[k];
     this.data = next;

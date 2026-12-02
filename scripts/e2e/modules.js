@@ -16,7 +16,8 @@ module.exports = [
   require('./modules/tabs'),
   require('./modules/doc-links'),
   require('./modules/line-breaks'),
-  require('./modules/md-toolbar')
+  require('./modules/md-toolbar'),
+  require('./modules/table-edit')
 ];
 
 /**

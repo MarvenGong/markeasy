@@ -97,6 +97,8 @@
     const ws = $('workspace');
     ws.classList.remove('mode-edit', 'mode-split', 'mode-preview');
     ws.classList.add('mode-' + mode);
+    applySplitRatio(state.settings.splitRatio);
+    if (preview) preview.setTableEditing(mode === 'split' && !!state.file);
     document.querySelectorAll('#view-mode button').forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
     if (mode !== 'preview') requestAnimationFrame(() => editor.refresh());
     if (mode !== 'edit' && state.file) renderPreview.flush();
@@ -152,6 +154,54 @@
     });
   }
 
+  /** 拆分视图宽度比例：0.2 ~ 0.8，写入 CSS 变量供 flex 布局使用 */
+  function applySplitRatio(ratio) {
+    const v = Number(ratio);
+    const r = Number.isFinite(v) ? Math.max(0.2, Math.min(0.8, v)) : 0.5;
+    $('workspace').style.setProperty('--split-ratio', (r * 100).toFixed(2) + '%');
+    return r;
+  }
+
+  function initPaneResizer() {
+    const handle = $('pane-divider');
+    let startX = 0;
+    let startRatio = 0.5;
+    let min = 0.2;
+    let max = 0.8;
+    const onMove = (e) => {
+      const width = $('workspace').getBoundingClientRect().width || 1;
+      const r = Math.max(min, Math.min(max, startRatio + (e.clientX - startX) / width));
+      state.settings.splitRatio = r;
+      applySplitRatio(r);
+      editor.refresh();
+    };
+    const onUp = () => {
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+      document.body.classList.remove('resizing-panes');
+      persistUiState({ splitRatio: state.settings.splitRatio });
+    };
+    handle.addEventListener('mousedown', (e) => {
+      if (e.button !== 0 || state.settings.viewMode !== 'split') return;
+      e.preventDefault();
+      const ws = $('workspace').getBoundingClientRect();
+      startX = e.clientX;
+      startRatio = $('editor-pane').getBoundingClientRect().width / (ws.width || 1);
+      // 两侧至少各留 220 / 260 像素
+      min = Math.max(0.2, Math.min(0.45, 220 / (ws.width || 1)));
+      max = Math.min(0.8, Math.max(0.55, 1 - 260 / (ws.width || 1)));
+      document.body.classList.add('resizing-panes');
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onUp);
+    });
+    handle.addEventListener('dblclick', () => {
+      state.settings.splitRatio = 0.5;
+      applySplitRatio(0.5);
+      persistUiState({ splitRatio: 0.5 });
+      editor.refresh();
+    });
+  }
+
   /* ================================================================ 文档状态（多标签页） */
 
   /** 当前标签页的快捷访问：沿用单文件时代的 state.file / saved / eol / dirty 写法 */
@@ -196,6 +246,7 @@
     $('doc-dirty').classList.toggle('show', state.dirty);
     $('doc-path').textContent = state.file && state.root ? path.relative(state.root, path.dirname(state.file)) : '';
     $('workspace').classList.toggle('has-file', !!state.file);
+    if (preview) preview.setTableEditing(state.settings.viewMode === 'split' && !!state.file);
     tabBar.render(tabLabels(), state.activeId);
     mdToolbar.setEnabled(!!state.file);
     const dirtyTabs = state.tabs.filter((t) => t.dirty);
@@ -933,6 +984,19 @@
         if (r === 'not-found') ME.toast('没能在源码中定位这张图片（可能是引用式写法），请在编辑器中手动修改', 'warn', 3200);
         else if (r === 'reset') ME.toast('已还原为原始尺寸', 'success', 1400);
         else if (r === 'resized') ME.toast(`图片尺寸已设为 ${req.width} × ${req.height}`, 'success', 1400);
+      },
+      /** 预览表格编辑：只替换源码中对应的表格块，保留其它内容与缩进 */
+      onEditTable: ({ block, rows, aligns }) => {
+        const cm = editor.cm;
+        const cols = rows[0] ? rows[0].length : 0;
+        const md = ME.tablePaste.toMarkdown({ cells: rows, aligns, cols });
+        const indent = (/^\s*/.exec(cm.getLine(block.start)) || [''])[0];
+        const text = indent ? md.split('\n').map((l) => indent + l).join('\n') : md;
+        const last = cm.lastLine();
+        const hasNext = block.end < last;
+        const to = hasNext ? { line: block.end + 1, ch: 0 } : { line: last, ch: cm.getLine(last).length };
+        cm.replaceRange(text + (hasNext ? '\n' : ''), { line: block.start, ch: 0 }, to, '+tableedit');
+        return true;
       }
     });
 
@@ -965,6 +1029,7 @@
 
     applySettings();
     initSidebarResizer();
+    initPaneResizer();
     initWindowDrop();
 
     // 按钮
