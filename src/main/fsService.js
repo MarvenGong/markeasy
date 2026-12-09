@@ -45,8 +45,18 @@ function isHtml(p) {
   return HTML_EXT.has(path.extname(p).toLowerCase());
 }
 
+/** 文件树排序方式：ctimeDesc（默认）| ctimeAsc | nameAsc | nameDesc */
+const TREE_SORTS = new Set(['ctimeDesc', 'ctimeAsc', 'nameAsc', 'nameDesc']);
+const NAME_COLLATOR = new Intl.Collator('zh-Hans-CN', { numeric: true, sensitivity: 'base' });
+
+/** 创建时间：优先 birthtime；部分文件系统不可用时退回 ctime / mtime */
+function createdTime(stat) {
+  if (!stat) return 0;
+  return stat.birthtimeMs || stat.ctimeMs || stat.mtimeMs || 0;
+}
+
 /** 读取单层目录（文件树按需懒加载） */
-async function readDir(dir, { showHidden = false, showAll = false } = {}) {
+async function readDir(dir, { showHidden = false, showAll = false, sort = 'ctimeDesc' } = {}) {
   const dirents = await fsp.readdir(dir, { withFileTypes: true });
   const items = [];
   for (const d of dirents) {
@@ -54,25 +64,35 @@ async function readDir(dir, { showHidden = false, showAll = false } = {}) {
     if (IGNORED_NAMES.has(name)) continue;
     if (!showHidden && name.startsWith('.')) continue;
     const full = path.join(dir, name);
-    let isDir = d.isDirectory();
-    if (d.isSymbolicLink()) {
-      try {
-        isDir = (await fsp.stat(full)).isDirectory();
-      } catch (_) {
-        continue; // 断开的软链接
-      }
+    let stat = null;
+    try {
+      stat = await fsp.stat(full);
+    } catch (_) {
+      // 权限等特殊文件仍展示，只是没有有效的排序时间
     }
+    if (d.isSymbolicLink() && (!stat || !stat.isDirectory())) {
+      // 断开的软链接，或非目录软链接按普通文件处理；stat 失败时跳过
+      if (!stat) continue;
+    }
+    const isDir = stat ? stat.isDirectory() : d.isDirectory();
     if (!isDir && !showAll && !isMarkdown(name)) continue;
     items.push({
       name,
       path: full,
       isDir,
+      created: createdTime(stat),
       kind: isDir ? 'dir' : isMarkdown(name) ? 'markdown' : isImage(name) ? 'image' : 'file'
     });
   }
+  const mode = TREE_SORTS.has(sort) ? sort : 'ctimeDesc';
   items.sort((a, b) => {
+    // 文件夹始终排在文件前面，与排序方式无关
     if (a.isDir !== b.isDir) return a.isDir ? -1 : 1;
-    return a.name.localeCompare(b.name, 'zh-Hans-CN', { numeric: true, sensitivity: 'base' });
+    const byName = NAME_COLLATOR.compare(a.name, b.name);
+    if (mode === 'nameAsc') return byName;
+    if (mode === 'nameDesc') return -byName;
+    const byTime = mode === 'ctimeAsc' ? a.created - b.created : b.created - a.created;
+    return byTime || byName;
   });
   return items;
 }

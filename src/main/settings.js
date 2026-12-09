@@ -28,6 +28,8 @@ const DEFAULT_SETTINGS = Object.freeze({
   imageFolder: 'assets',
   showHiddenFiles: false,
   showAllFiles: false,
+  // 文件树排序：ctimeDesc（默认，新创建的在前）| ctimeAsc | nameAsc | nameDesc
+  treeSort: 'ctimeDesc',
   // 界面状态（自动记忆）
   viewMode: 'split', // edit | split | preview
   splitRatio: 0.5, // 拆分视图中编辑区占比（0.2 ~ 0.8）

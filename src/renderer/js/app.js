@@ -81,7 +81,10 @@
     $('md-toolbar').hidden = s.showFormatToolbar === false;
     if (prev.showFormatToolbar !== undefined && prev.showFormatToolbar !== s.showFormatToolbar) requestAnimationFrame(() => editor.refresh());
     applySidebar(s.sidebarVisible, s.sidebarWidth);
-    if (prev.showHiddenFiles !== undefined && (prev.showHiddenFiles !== s.showHiddenFiles || prev.showAllFiles !== s.showAllFiles)) {
+    if (
+      (prev.showHiddenFiles !== undefined && (prev.showHiddenFiles !== s.showHiddenFiles || prev.showAllFiles !== s.showAllFiles)) ||
+      (prev.treeSort !== undefined && prev.treeSort !== s.treeSort)
+    ) {
       tree.refresh();
     }
     if (prev.previewBreaks !== undefined && prev.previewBreaks !== s.previewBreaks && state.file) renderPreview.flush();
@@ -1010,7 +1013,11 @@
       onOpenExternal: (p) => openExternal(p),
       onContextMenu,
       onExpandChange: (list) => persistUiState({ expandedDirs: list }),
-      getReadOpts: () => ({ showHidden: !!state.settings.showHiddenFiles, showAll: !!state.settings.showAllFiles })
+      getReadOpts: () => ({
+        showHidden: !!state.settings.showHiddenFiles,
+        showAll: !!state.settings.showAllFiles,
+        sort: state.settings.treeSort || 'ctimeDesc'
+      })
     });
 
     settingsPanel = new ME.SettingsPanel({

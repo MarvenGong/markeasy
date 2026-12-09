@@ -1,11 +1,11 @@
 'use strict';
 
-/** 文件树：目录展开、新建文件、文件监听 */
+/** 文件树：目录展开、新建文件、文件监听、排序方式 */
 module.exports = {
   id: 'tree',
   title: '文件树：目录展开、新建文件、文件监听',
   /** 改动这些文件时会自动运行本模块（npm run test:e2e） */
-  covers: ['src/renderer/js/tree.js', 'src/main/fsService.js'],
+  covers: ['src/renderer/js/tree.js', 'src/main/fsService.js', 'src/main/settings.js', 'src/renderer/index.html'],
 
   async run(t) {
     const { win, js, check, sleep, root, fs, path } = t;
@@ -42,5 +42,47 @@ module.exports = {
     await sleep(300);
     const active = await js(`document.querySelector('.tree-row.active')?.dataset.path`);
     check('打开文件并在树中高亮', active === created);
+
+    /* ---------------- 排序方式 ---------------- */
+    const options = await js(`Array.from(document.querySelectorAll('#settings-form select[name="treeSort"] option')).map(o => o.value)`);
+    check('设置中提供四种排序方式', JSON.stringify(options) === '["ctimeDesc","ctimeAsc","nameAsc","nameDesc"]', JSON.stringify(options));
+
+    const sortDir = path.join(root, '排序');
+    fs.mkdirSync(sortDir);
+    fs.mkdirSync(path.join(sortDir, '目录A'));
+    await sleep(40);
+    fs.mkdirSync(path.join(sortDir, '目录B'));
+    await sleep(40);
+    fs.writeFileSync(path.join(sortDir, '10.md'), '# 10');
+    await sleep(40);
+    fs.writeFileSync(path.join(sortDir, '2.md'), '# 2');
+    await sleep(40);
+    fs.writeFileSync(path.join(sortDir, 'a.md'), '# a');
+    await js(`window.__markeasy.setRoot(${JSON.stringify(sortDir)})`);
+    await sleep(350);
+
+    const rows = () => js(`Array.from(document.querySelectorAll('#tree .tree-row')).map(r => r.querySelector('.tree-name').textContent)`);
+    const setSort = async (mode) => {
+      await js(`window.__markeasy.resetSettings({ treeSort: ${JSON.stringify(mode)}, viewMode: 'split', settingsTab: 'appearance', sidebarVisible: true })`);
+      await sleep(350);
+      return rows();
+    };
+
+    // 默认创建时间倒序：目录在前，各自新创建的在上
+    let sorted = await rows();
+    check('默认按创建时间倒序，文件夹在前', JSON.stringify(sorted) === '["目录B","目录A","a.md","2.md","10.md"]', JSON.stringify(sorted));
+
+    sorted = await setSort('ctimeAsc');
+    check('创建时间升序：文件夹在前，旧的在上', JSON.stringify(sorted) === '["目录A","目录B","10.md","2.md","a.md"]', JSON.stringify(sorted));
+
+    sorted = await setSort('nameAsc');
+    check('名称升序：数字自然排序且文件夹在前', JSON.stringify(sorted) === '["目录A","目录B","2.md","10.md","a.md"]', JSON.stringify(sorted));
+
+    sorted = await setSort('nameDesc');
+    check('名称降序：数字自然排序且文件夹在前', JSON.stringify(sorted) === '["目录B","目录A","a.md","10.md","2.md"]', JSON.stringify(sorted));
+
+    // 恢复默认，便于后续模块不受影响
+    await js(`window.__markeasy.resetSettings({ viewMode: 'split', settingsTab: 'appearance', sidebarVisible: true })`);
+    await sleep(200);
   }
 };

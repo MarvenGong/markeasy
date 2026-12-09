@@ -6,7 +6,7 @@
 
 **本地优先 · 轻量简洁 · 开箱即用 —— 跨平台的 Markdown 编辑与预览工具**
 
-![Version](https://img.shields.io/badge/MarkEasy-v1.3.0-2563eb?style=for-the-badge)
+![Version](https://img.shields.io/badge/MarkEasy-v1.3.2-2563eb?style=for-the-badge)
 ![Platform](https://img.shields.io/badge/Platform-macOS%20%7C%20Windows-1e293b?style=for-the-badge)
 ![Electron](https://img.shields.io/badge/Electron-45-47848f?style=for-the-badge&logo=electron&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-16a34a?style=for-the-badge)
@@ -57,7 +57,7 @@ MarkEasy 是一款基于 Electron 的桌面 Markdown 编辑器，支持 macOS �
 ### 1. 文件树与目录管理
 
 - **任意层级目录**
-  文件树按需逐级加载，再深的目录也不卡；默认只显示 Markdown 文件与文件夹，可在设置中显示全部文件 / 隐藏文件。
+  文件树按需逐级加载，再深的目录也不卡；默认只显示 Markdown 文件与文件夹，可在设置中显示全部文件 / 隐藏文件。默认按创建时间倒序排列（新创建的在上面），文件夹始终排在文件前面；也可切换为创建时间或名称的升 / 降序。
 - **右键菜单**
   在目录上右键：新建 Markdown 文件、新建文件夹、重命名、移到废纸篓（回收站）、在 Finder（资源管理器）中显示、复制路径。新建时未写扩展名会自动补 `.md`，创建后立即打开；Windows 下会校验非法字符与保留文件名。
 - **自动感知外部修改**
@@ -159,7 +159,7 @@ MarkEasy 是一款基于 Electron 的桌面 Markdown 编辑器，支持 macOS �
 | 外观 | 主题（跟随系统 / 浅色 / 深色）、编辑器字号、预览字号、行高、编辑器字体（等宽 / 无衬线 / 衬线）、预览字体 |
 | 编辑器 | 格式工具栏开关、行号、自动换行、缩进宽度、粘贴表格转 Markdown、自动保存及延迟 |
 | 预览 | 预览宽度（适中 860px / 宽 1200px / 铺满）、回车即换行、同步滚动、代码块主题 |
-| 文件 | 图片 / 附件保存目录、显示隐藏文件、显示非 Markdown 文件 |
+| 文件 | 图片 / 附件保存目录、文件树排序（创建时间 / 名称，升 / 降序）、显示隐藏文件、显示非 Markdown 文件 |
 
 字体会按平台自动选用系统字体：macOS 为 SF Mono / 苹方 / 宋体，Windows 为 Cascadia Mono、Consolas / 微软雅黑 / 宋体。
 
@@ -320,6 +320,10 @@ markeasy/
 ---
 
 ## 更新日志
+
+### v1.3.2（2026-12-09，开发中）
+- 文件树排序改为 **默认按创建时间倒序**（新创建 / 新加入的排在前面），文件夹始终排在文件前面
+- 新增 **文件树排序方式设置**：创建时间升 / 降序、名称升 / 降序（名称支持数字自然排序），设置 → 文件 中选择后立即生效
 
 ### v1.3.0（2026-12-02）
 - 新增 **编辑器格式工具栏**：代码块（语言选择）、标题、加粗、斜体、引用、链接、行内代码、有序 / 无序列表、图片（本地 / 网络地址）、表格（网格选择行列数）
