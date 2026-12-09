@@ -26,8 +26,8 @@ MarkEasy 是一款基于 Electron 的桌面 Markdown 编辑器，支持 macOS �
 
 | 平台 | 架构 | 安装包（点击直接下载） |
 | --- | --- | --- |
-| **macOS** | Apple Silicon (arm64) | [MarkEasy-1.3.0-arm64.dmg](https://github.com/MarvenGong/markeasy/releases/download/v1.3.0/MarkEasy-1.3.0-arm64.dmg) / [MarkEasy-1.3.0-arm64-mac.zip](https://github.com/MarvenGong/markeasy/releases/download/v1.3.0/MarkEasy-1.3.0-arm64-mac.zip) |
-| **Windows** 10 / 11 | x64 | [MarkEasy-Setup-1.3.0-x64.exe](https://github.com/MarvenGong/markeasy/releases/download/v1.3.0/MarkEasy-Setup-1.3.0-x64.exe)（安装版） / [MarkEasy-1.3.0-win-x64.zip](https://github.com/MarvenGong/markeasy/releases/download/v1.3.0/MarkEasy-1.3.0-win-x64.zip)（免安装，解压即用） |
+| **macOS** | Apple Silicon (arm64) | [MarkEasy-1.3.2-arm64.dmg](https://github.com/MarvenGong/markeasy/releases/download/v1.3.2/MarkEasy-1.3.2-arm64.dmg) / [MarkEasy-1.3.2-arm64-mac.zip](https://github.com/MarvenGong/markeasy/releases/download/v1.3.2/MarkEasy-1.3.2-arm64-mac.zip) |
+| **Windows** 10 / 11 | x64 | [MarkEasy-Setup-1.3.2-x64.exe](https://github.com/MarvenGong/markeasy/releases/download/v1.3.2/MarkEasy-Setup-1.3.2-x64.exe)（安装版） / [MarkEasy-1.3.2-win-x64.zip](https://github.com/MarvenGong/markeasy/releases/download/v1.3.2/MarkEasy-1.3.2-win-x64.zip)（免安装，解压即用） |
 
 历史版本与更新说明见 [Releases](https://github.com/MarvenGong/markeasy/releases)。
 
@@ -324,7 +324,7 @@ markeasy/
 
 ## 更新日志
 
-### v1.3.2（2026-12-09，开发中）
+### v1.3.2（2026-12-09）
 - 文件树排序改为 **默认按创建日期倒序**（新创建 / 新加入的排在前面），文件夹始终排在文件前面
 - 新增 **Finder 式排序列头**：文件树顶部点击「名称 / 创建日期」切换排序列，再次点击切换升 / 降序，箭头提示当前方向；设置 → 文件中也保留下拉选择（名称支持数字自然排序）
 - 新增 **文件树搜索**：侧边栏底部常驻搜索框，递归匹配文件名与相对路径，高亮命中片段，点击结果直接打开文档；`Esc` / 清空按钮恢复目录树
