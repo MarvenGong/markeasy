@@ -76,41 +76,31 @@
   /** 清空文件树搜索框界面（树内部状态由 tree.setRoot / clearSearch 负责） */
   function clearTreeSearchUI() {
     const input = $('tree-search-input');
-    const clearBtn = $('tree-search-clear');
     if (input) input.value = '';
-    if (clearBtn) clearBtn.hidden = true;
   }
 
-  /** 文件树搜索框（侧边栏底部） */
+  /** 文件树搜索框（侧边栏底部）；输入框内原生 × 会触发 input / search，自动恢复目录树 */
   function initTreeSearch() {
     const input = $('tree-search-input');
-    const clearBtn = $('tree-search-clear');
-    const run = debounce(() => {
-      clearBtn.hidden = !input.value;
-      tree.search(input.value);
-    }, 150);
+    const run = debounce(() => tree.search(input.value), 150);
     input.addEventListener('input', run);
+    input.addEventListener('search', () => {
+      run.cancel();
+      tree.search(input.value);
+    });
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
         if (input.value) {
           input.value = '';
-          clearBtn.hidden = true;
           tree.clearSearch();
         } else input.blur();
       } else if (e.key === 'Enter') {
         e.preventDefault();
         run.cancel();
-        clearBtn.hidden = !input.value;
         tree.search(input.value);
       }
-    });
-    clearBtn.addEventListener('click', () => {
-      input.value = '';
-      clearBtn.hidden = true;
-      tree.clearSearch();
-      input.focus();
     });
   }
 

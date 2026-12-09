@@ -113,6 +113,24 @@ module.exports = {
     })()`);
     check('搜索框常驻侧边栏底部（无 hidden、无根节点时由 CSS 隐藏）', !barState.hidden && barState.inSidebar && barState.atBottom && barState.inputType === 'search', JSON.stringify(barState));
 
+    const uiState = await js(`(() => {
+      const field = document.querySelector('.tree-search-field');
+      const icon = document.querySelector('.tree-search-icon');
+      const input = document.getElementById('tree-search-input');
+      const bar = document.getElementById('tree-searchbar');
+      const cs = getComputedStyle(input);
+      return {
+        iconInsideField: !!field && field.contains(icon) && field.contains(input),
+        noExtraClear: !document.getElementById('tree-search-clear'),
+        inputHeight: Math.round(input.getBoundingClientRect().height),
+        radius: parseFloat(cs.borderTopLeftRadius),
+        paddingLeft: parseFloat(cs.paddingLeft),
+        barBorderTop: getComputedStyle(bar).borderTopWidth
+      };
+    })()`);
+    check('搜索图标位于输入框内，且无框外重复的清空按钮', uiState.iconInsideField && uiState.noExtraClear, JSON.stringify(uiState));
+    check('输入框加高为药丸形、图标留白、上方无分割线', uiState.inputHeight >= 30 && uiState.radius >= 12 && uiState.paddingLeft >= 30 && uiState.barBorderTop === '0px', JSON.stringify(uiState));
+
     await js(`window.__markeasy.setRoot(${JSON.stringify(root)})`);
     await sleep(350);
     const typeSearch = async (q) => {
@@ -128,8 +146,6 @@ module.exports = {
     check('搜索结果高亮匹配片段', marked);
     const shownPath = await js(`document.querySelector('#tree .tree-row[data-search="1"] .tree-path')?.textContent`);
     check('搜索结果展示相对路径', (shownPath || '').replace(/[\\/]/g, '/') === '笔记/2026/十一月/deep', shownPath);
-    const clearVisible = await js(`!document.getElementById('tree-search-clear').hidden`);
-    check('输入后出现清空按钮', clearVisible);
 
     await js(`document.querySelector('#tree .tree-row[data-search="1"]').click()`);
     await sleep(250);
@@ -140,15 +156,18 @@ module.exports = {
     names = await searchNames();
     check('支持按相对路径搜索', names.includes('深层.md'), JSON.stringify(names));
 
-    await js(`document.getElementById('tree-search-clear').click()`);
-    await sleep(200);
+    // 模拟点击输入框内原生 ×：触发 input + search 事件
+    const clearSearch = async () => {
+      await js(`(() => { const i = document.getElementById('tree-search-input'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('search', { bubbles: true })); })()`);
+      await sleep(250);
+    };
+    await clearSearch();
     const afterClear = await js(`({
       value: document.getElementById('tree-search-input').value,
       rows: Array.from(document.querySelectorAll('#tree .tree-row')).map(r => r.querySelector('.tree-name').textContent),
-      searchRows: document.querySelectorAll('#tree .tree-row[data-search="1"]').length,
-      clearHidden: document.getElementById('tree-search-clear').hidden
+      searchRows: document.querySelectorAll('#tree .tree-row[data-search="1"]').length
     })`);
-    check('清空搜索后恢复目录树', afterClear.value === '' && afterClear.searchRows === 0 && afterClear.clearHidden && afterClear.rows.includes('README.md'), JSON.stringify(afterClear));
+    check('清空搜索后恢复目录树', afterClear.value === '' && afterClear.searchRows === 0 && afterClear.rows.includes('README.md'), JSON.stringify(afterClear));
 
     await typeSearch('动态');
     const noResult = await js(`document.querySelector('#tree .tree-hint')?.textContent`);
@@ -157,8 +176,41 @@ module.exports = {
     await sleep(700); // 文件监听 + 搜索自动刷新
     names = await searchNames();
     check('搜索状态下文件变化后自动刷新结果', names.includes('动态文档.md'), JSON.stringify(names));
-    await js(`document.getElementById('tree-search-clear').click()`);
-    await sleep(150);
+    await clearSearch();
+
+    // 大量文件：搜索框常驻底部、文件列表独立滚动不破版
+    const manyDir = path.join(root, '海量文件');
+    fs.mkdirSync(manyDir);
+    for (let i = 0; i < 300; i++) fs.writeFileSync(path.join(manyDir, `文件-${String(i).padStart(3, '0')}.md`), `# 文件 ${i}\n`);
+    await js(`window.__markeasy.setRoot(${JSON.stringify(manyDir)})`);
+    await sleep(600);
+    const layout = await js(`(() => {
+      const sidebar = document.getElementById('sidebar');
+      const tree = document.getElementById('tree');
+      const bar = document.getElementById('tree-searchbar');
+      const sb = sidebar.getBoundingClientRect();
+      const tb = tree.getBoundingClientRect();
+      const bb = bar.getBoundingClientRect();
+      return {
+        rows: document.querySelectorAll('#tree .tree-row').length,
+        barAtBottom: Math.abs(bb.bottom - sb.bottom) < 2,
+        barBelowTree: bb.top >= tb.bottom - 1,
+        treeScrollable: tree.scrollHeight > tree.clientHeight,
+        sidebarOverflow: sidebar.scrollHeight > sidebar.clientHeight + 1,
+        barHeight: Math.round(bb.height)
+      };
+    })()`);
+    check('大量文件时搜索框仍固定在侧边栏底部', layout.rows >= 300 && layout.barAtBottom && layout.barBelowTree, JSON.stringify(layout));
+    check('大量文件时文件列表独立滚动、侧边栏不破版', layout.treeScrollable && !layout.sidebarOverflow, JSON.stringify(layout));
+
+    await js(`document.getElementById('tree').scrollTop = 5000`);
+    await sleep(120);
+    const afterScroll = await js(`(() => {
+      const sb = document.getElementById('sidebar').getBoundingClientRect();
+      const bb = document.getElementById('tree-searchbar').getBoundingClientRect();
+      return { scrollTop: document.getElementById('tree').scrollTop, stillBottom: Math.abs(bb.bottom - sb.bottom) < 2 };
+    })()`);
+    check('滚动文件列表后搜索框仍常驻底部', afterScroll.scrollTop > 0 && afterScroll.stillBottom, JSON.stringify(afterScroll));
 
     // 恢复默认，便于后续模块不受影响
     await js(`window.__markeasy.resetSettings({ viewMode: 'split', settingsTab: 'appearance', sidebarVisible: true })`);
