@@ -185,6 +185,57 @@ button {
 
 /* ---------------------------------------------------------------- 文件树 */
 
+/* 类 Finder 的排序列头：点击切换排序列，再点一次切换升 / 降序 */
+.tree-sortbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  padding: 0 6px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-sidebar);
+}
+.app.no-root .tree-sortbar {
+  display: none;
+}
+.tree-sort-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-soft);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.tree-sort-btn[data-sort='name'] {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.tree-sort-btn[data-sort='ctime'] {
+  flex: 0 0 auto;
+}
+.tree-sort-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.tree-sort-btn.active {
+  color: var(--text);
+  font-weight: 600;
+}
+.tree-sort-arrow {
+  margin-left: auto;
+  min-width: 10px;
+  color: var(--accent);
+  font-size: 11px;
+  text-align: center;
+}
+
 .tree {
   flex: 1;
   overflow: auto;

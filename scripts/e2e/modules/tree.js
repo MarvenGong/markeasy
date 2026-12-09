@@ -62,24 +62,43 @@ module.exports = {
     await sleep(350);
 
     const rows = () => js(`Array.from(document.querySelectorAll('#tree .tree-row')).map(r => r.querySelector('.tree-name').textContent)`);
-    const setSort = async (mode) => {
-      await js(`window.__markeasy.resetSettings({ treeSort: ${JSON.stringify(mode)}, viewMode: 'split', settingsTab: 'appearance', sidebarVisible: true })`);
+    const clickSort = async (group) => {
+      await js(`document.querySelector('#tree-sortbar .tree-sort-btn[data-sort="${group}"]').click()`);
       await sleep(350);
       return rows();
     };
+    const headerState = () =>
+      js(`Array.from(document.querySelectorAll('#tree-sortbar .tree-sort-btn')).map(b => ({
+        group: b.dataset.sort, active: b.classList.contains('active'), arrow: b.querySelector('.tree-sort-arrow').textContent
+      }))`);
 
     // 默认创建时间倒序：目录在前，各自新创建的在上
     let sorted = await rows();
+    let header = await headerState();
+    check(
+      '列头默认高亮“创建日期”并显示降序箭头',
+      JSON.stringify(header) === '[{"group":"name","active":false,"arrow":""},{"group":"ctime","active":true,"arrow":"↓"}]',
+      JSON.stringify(header)
+    );
     check('默认按创建时间倒序，文件夹在前', JSON.stringify(sorted) === '["目录B","目录A","a.md","2.md","10.md"]', JSON.stringify(sorted));
 
-    sorted = await setSort('ctimeAsc');
-    check('创建时间升序：文件夹在前，旧的在上', JSON.stringify(sorted) === '["目录A","目录B","10.md","2.md","a.md"]', JSON.stringify(sorted));
+    // 点“名称”：第一次升序，再点一次降序
+    sorted = await clickSort('name');
+    check('点击“名称”列头 → 名称升序，数字自然排序', JSON.stringify(sorted) === '["目录A","目录B","2.md","10.md","a.md"]' && (await js(`window.__markeasy.state.settings.treeSort`)) === 'nameAsc', JSON.stringify(sorted));
+    header = await headerState();
+    check('列头切换为“名称 ↑”', header[0].active && header[0].arrow === '↑' && !header[1].active, JSON.stringify(header));
 
-    sorted = await setSort('nameAsc');
-    check('名称升序：数字自然排序且文件夹在前', JSON.stringify(sorted) === '["目录A","目录B","2.md","10.md","a.md"]', JSON.stringify(sorted));
+    sorted = await clickSort('name');
+    check('再次点击“名称” → 名称降序', JSON.stringify(sorted) === '["目录B","目录A","a.md","10.md","2.md"]' && (await js(`window.__markeasy.state.settings.treeSort`)) === 'nameDesc', JSON.stringify(sorted));
 
-    sorted = await setSort('nameDesc');
-    check('名称降序：数字自然排序且文件夹在前', JSON.stringify(sorted) === '["目录B","目录A","a.md","10.md","2.md"]', JSON.stringify(sorted));
+    // 点“创建日期”：新列默认降序，再点一次升序
+    sorted = await clickSort('ctime');
+    check('点击“创建日期”列头 → 默认新的在前', JSON.stringify(sorted) === '["目录B","目录A","a.md","2.md","10.md"]' && (await js(`window.__markeasy.state.settings.treeSort`)) === 'ctimeDesc', JSON.stringify(sorted));
+
+    sorted = await clickSort('ctime');
+    check('再次点击“创建日期” → 旧的在前', JSON.stringify(sorted) === '["目录A","目录B","10.md","2.md","a.md"]' && (await js(`window.__markeasy.state.settings.treeSort`)) === 'ctimeAsc', JSON.stringify(sorted));
+    header = await headerState();
+    check('列头切换为“创建日期 ↑”', header[1].active && header[1].arrow === '↑' && !header[0].active, JSON.stringify(header));
 
     // 恢复默认，便于后续模块不受影响
     await js(`window.__markeasy.resetSettings({ viewMode: 'split', settingsTab: 'appearance', sidebarVisible: true })`);

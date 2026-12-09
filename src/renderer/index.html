@@ -29,6 +29,10 @@
             <button class="icon-btn" id="btn-open-folder" title="打开文件夹" data-shortcut="Mod+O" data-icon="folderOpen"></button>
           </div>
         </div>
+        <div id="tree-sortbar" class="tree-sortbar" role="group" aria-label="文件树排序">
+          <button type="button" class="tree-sort-btn" data-sort="name" title="按名称排序，再次点击切换升 / 降序">名称<span class="tree-sort-arrow"></span></button>
+          <button type="button" class="tree-sort-btn" data-sort="ctime" title="按创建日期排序，再次点击切换升 / 降序">创建日期<span class="tree-sort-arrow"></span></button>
+        </div>
         <div id="tree" class="tree" tabindex="0" role="tree"></div>
         <div id="tree-empty" class="tree-empty">
           <p>尚未打开文件夹</p>

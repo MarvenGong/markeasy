@@ -73,10 +73,49 @@
     };
   })();
 
+  /** 文件树排序列头：名称 / 创建日期，再点一次切换升降序 */
+  function treeSortGroup(mode) {
+    return String(mode || '').startsWith('name') ? 'name' : 'ctime';
+  }
+
+  function applyTreeSortUI() {
+    const mode = state.settings.treeSort || 'ctimeDesc';
+    const group = treeSortGroup(mode);
+    const desc = mode.endsWith('Desc');
+    const label = group === 'name' ? '名称' : '创建日期';
+    document.querySelectorAll('#tree-sortbar .tree-sort-btn').forEach((btn) => {
+      const active = btn.dataset.sort === group;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+      btn.querySelector('.tree-sort-arrow').textContent = active ? (desc ? '↓' : '↑') : '';
+      btn.title = active
+        ? `当前按${label}${desc ? '降序' : '升序'}，点击切换为${desc ? '升序' : '降序'}`
+        : `按${label}排序`;
+    });
+  }
+
+  function onTreeSortClick(e) {
+    const btn = e.target.closest('.tree-sort-btn');
+    if (!btn) return;
+    const group = btn.dataset.sort;
+    if (group !== 'name' && group !== 'ctime') return;
+    const cur = state.settings.treeSort || 'ctimeDesc';
+    const next =
+      treeSortGroup(cur) === group
+        ? cur.endsWith('Desc')
+          ? `${group}Asc`
+          : `${group}Desc`
+        : group === 'name'
+          ? 'nameAsc'
+          : 'ctimeDesc';
+    updateSettings({ treeSort: next });
+  }
+
   function applySettings(prev = {}) {
     const s = state.settings;
     editor.applySettings(s);
     preview.applySettings(s);
+    applyTreeSortUI();
     applyViewMode(s.viewMode);
     $('md-toolbar').hidden = s.showFormatToolbar === false;
     if (prev.showFormatToolbar !== undefined && prev.showFormatToolbar !== s.showFormatToolbar) requestAnimationFrame(() => editor.refresh());
@@ -1050,6 +1089,7 @@
     $('btn-toggle-sidebar').addEventListener('click', toggleSidebar);
     $('btn-settings').addEventListener('click', () => settingsPanel.open());
     document.querySelectorAll('#view-mode button').forEach((b) => b.addEventListener('click', () => setViewMode(b.dataset.mode)));
+    $('tree-sortbar').addEventListener('click', onTreeSortClick);
 
     api.onMenuAction(onMenuAction);
     api.onFsChanged((changed) => onExternalChange(changed));
