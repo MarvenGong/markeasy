@@ -185,6 +185,71 @@ button {
 
 /* ---------------------------------------------------------------- 文件树 */
 
+/* 文件树搜索：侧边栏底部常驻，输入后递归匹配文件名与相对路径 */
+.tree-searchbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 8px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-sidebar);
+}
+.tree-searchbar[hidden],
+.app.no-root .tree-searchbar {
+  display: none;
+}
+.tree-search-icon {
+  flex: none;
+  display: inline-flex;
+  color: var(--text-mute);
+}
+.tree-search-icon svg {
+  width: 14px;
+  height: 14px;
+}
+.tree-searchbar input {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  outline: none;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  user-select: text;
+}
+.tree-searchbar input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+.tree-searchbar .icon-btn {
+  width: 22px;
+  height: 22px;
+}
+.tree-searchbar .icon-btn[hidden] {
+  display: none;
+}
+
+.tree-row.is-search .tree-name mark {
+  padding: 0;
+  background: transparent;
+  color: var(--accent);
+  font-weight: 600;
+}
+.tree-row.is-search .tree-path {
+  margin-left: auto;
+  padding-left: 8px;
+  color: var(--text-mute);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* 类 Finder 的排序列头：点击切换排序列，再点一次切换升 / 降序 */
 .tree-sortbar {
   flex: none;

@@ -1,9 +1,9 @@
 'use strict';
 
-/** 文件树：目录展开、新建文件、文件监听、排序方式 */
+/** 文件树：目录展开、新建文件、文件监听、排序方式、搜索 */
 module.exports = {
   id: 'tree',
-  title: '文件树：目录展开、新建文件、文件监听',
+  title: '文件树：目录展开、新建文件、文件监听、排序、搜索',
   /** 改动这些文件时会自动运行本模块（npm run test:e2e） */
   covers: ['src/renderer/js/tree.js', 'src/main/fsService.js', 'src/main/settings.js', 'src/renderer/index.html'],
 
@@ -99,6 +99,66 @@ module.exports = {
     check('再次点击“创建日期” → 旧的在前', JSON.stringify(sorted) === '["目录A","目录B","10.md","2.md","a.md"]' && (await js(`window.__markeasy.state.settings.treeSort`)) === 'ctimeAsc', JSON.stringify(sorted));
     header = await headerState();
     check('列头切换为“创建日期 ↑”', header[1].active && header[1].arrow === '↑' && !header[0].active, JSON.stringify(header));
+
+    /* ---------------- 搜索（侧边栏底部） ---------------- */
+    const barState = await js(`(() => {
+      const bar = document.getElementById('tree-searchbar');
+      const input = document.getElementById('tree-search-input');
+      return {
+        hidden: bar.hidden,
+        inSidebar: bar.parentElement.id === 'sidebar',
+        atBottom: bar.parentElement.lastElementChild === bar,
+        inputType: input.type
+      };
+    })()`);
+    check('搜索框常驻侧边栏底部（无 hidden、无根节点时由 CSS 隐藏）', !barState.hidden && barState.inSidebar && barState.atBottom && barState.inputType === 'search', JSON.stringify(barState));
+
+    await js(`window.__markeasy.setRoot(${JSON.stringify(root)})`);
+    await sleep(350);
+    const typeSearch = async (q) => {
+      await js(`(() => { const i = document.getElementById('tree-search-input'); i.value = ${JSON.stringify(q)}; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+      await sleep(400); // 防抖 150ms + IPC 往返
+    };
+    const searchNames = () => js(`Array.from(document.querySelectorAll('#tree .tree-row[data-search="1"]')).map(r => r.querySelector('.tree-name').textContent)`);
+
+    await typeSearch('深层');
+    let names = await searchNames();
+    check('搜索递归匹配任意层级文件', names.length === 1 && names[0] === '深层.md', JSON.stringify(names));
+    const marked = await js(`!!document.querySelector('#tree .tree-row[data-search="1"] .tree-name mark')`);
+    check('搜索结果高亮匹配片段', marked);
+    const shownPath = await js(`document.querySelector('#tree .tree-row[data-search="1"] .tree-path')?.textContent`);
+    check('搜索结果展示相对路径', (shownPath || '').replace(/[\\/]/g, '/') === '笔记/2026/十一月/deep', shownPath);
+    const clearVisible = await js(`!document.getElementById('tree-search-clear').hidden`);
+    check('输入后出现清空按钮', clearVisible);
+
+    await js(`document.querySelector('#tree .tree-row[data-search="1"]').click()`);
+    await sleep(250);
+    const opened = await js(`window.__markeasy.state.file`);
+    check('点击搜索结果打开文件', opened === path.join(root, '笔记', '2026', '十一月', 'deep', '深层.md'), opened);
+
+    await typeSearch('十一月');
+    names = await searchNames();
+    check('支持按相对路径搜索', names.includes('深层.md'), JSON.stringify(names));
+
+    await js(`document.getElementById('tree-search-clear').click()`);
+    await sleep(200);
+    const afterClear = await js(`({
+      value: document.getElementById('tree-search-input').value,
+      rows: Array.from(document.querySelectorAll('#tree .tree-row')).map(r => r.querySelector('.tree-name').textContent),
+      searchRows: document.querySelectorAll('#tree .tree-row[data-search="1"]').length,
+      clearHidden: document.getElementById('tree-search-clear').hidden
+    })`);
+    check('清空搜索后恢复目录树', afterClear.value === '' && afterClear.searchRows === 0 && afterClear.clearHidden && afterClear.rows.includes('README.md'), JSON.stringify(afterClear));
+
+    await typeSearch('动态');
+    const noResult = await js(`document.querySelector('#tree .tree-hint')?.textContent`);
+    check('无匹配结果时给出提示', noResult === '没有找到匹配的文件', noResult);
+    fs.writeFileSync(path.join(root, '笔记', '动态文档.md'), '# 动态\n');
+    await sleep(700); // 文件监听 + 搜索自动刷新
+    names = await searchNames();
+    check('搜索状态下文件变化后自动刷新结果', names.includes('动态文档.md'), JSON.stringify(names));
+    await js(`document.getElementById('tree-search-clear').click()`);
+    await sleep(150);
 
     // 恢复默认，便于后续模块不受影响
     await js(`window.__markeasy.resetSettings({ viewMode: 'split', settingsTab: 'appearance', sidebarVisible: true })`);

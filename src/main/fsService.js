@@ -55,6 +55,21 @@ function createdTime(stat) {
   return stat.birthtimeMs || stat.ctimeMs || stat.mtimeMs || 0;
 }
 
+/** 文件树排序比较器：文件夹始终在前，名称用中文自然排序 */
+function compareItems(a, b, mode) {
+  if (a.isDir !== b.isDir) return a.isDir ? -1 : 1;
+  const byName = NAME_COLLATOR.compare(a.name, b.name);
+  if (mode === 'nameAsc') return byName;
+  if (mode === 'nameDesc') return -byName;
+  const byTime = mode === 'ctimeAsc' ? a.created - b.created : b.created - a.created;
+  return byTime || byName;
+}
+
+function sortItems(items, sort) {
+  const mode = TREE_SORTS.has(sort) ? sort : 'ctimeDesc';
+  return items.sort((a, b) => compareItems(a, b, mode));
+}
+
 /** 读取单层目录（文件树按需懒加载） */
 async function readDir(dir, { showHidden = false, showAll = false, sort = 'ctimeDesc' } = {}) {
   const dirents = await fsp.readdir(dir, { withFileTypes: true });
@@ -84,17 +99,62 @@ async function readDir(dir, { showHidden = false, showAll = false, sort = 'ctime
       kind: isDir ? 'dir' : isMarkdown(name) ? 'markdown' : isImage(name) ? 'image' : 'file'
     });
   }
-  const mode = TREE_SORTS.has(sort) ? sort : 'ctimeDesc';
-  items.sort((a, b) => {
-    // 文件夹始终排在文件前面，与排序方式无关
-    if (a.isDir !== b.isDir) return a.isDir ? -1 : 1;
-    const byName = NAME_COLLATOR.compare(a.name, b.name);
-    if (mode === 'nameAsc') return byName;
-    if (mode === 'nameDesc') return -byName;
-    const byTime = mode === 'ctimeAsc' ? a.created - b.created : b.created - a.created;
-    return byTime || byName;
-  });
-  return items;
+  return sortItems(items, sort);
+}
+
+/**
+ * 递归搜索文件名 / 相对路径（用于文件树顶部搜索框）。
+ * 忽略 node_modules、.git 等目录；默认只搜 Markdown，showAll 时可搜所有文件。
+ */
+async function searchFiles(dir, query, { showHidden = false, showAll = false, sort = 'ctimeDesc', limit = 500 } = {}) {
+  const q = String(query == null ? '' : query).trim().toLocaleLowerCase('zh-Hans-CN');
+  if (!q || !dir) return { items: [], truncated: false };
+  const max = Math.max(1, Math.min(2000, Number(limit) || 500));
+  const found = [];
+  let truncated = false;
+
+  async function walk(current, depth) {
+    if (found.length >= max || depth > 24) {
+      if (found.length >= max) truncated = true;
+      return;
+    }
+    let dirents;
+    try {
+      dirents = await fsp.readdir(current, { withFileTypes: true });
+    } catch (_) {
+      return;
+    }
+    for (const ent of dirents) {
+      if (found.length >= max) {
+        truncated = true;
+        break;
+      }
+      const name = ent.name;
+      if (IGNORED_NAMES.has(name)) continue;
+      if (!showHidden && name.startsWith('.')) continue;
+      const full = path.join(current, name);
+      const isDir = ent.isDirectory();
+      if (isDir) {
+        await walk(full, depth + 1);
+        continue;
+      }
+      if (!showAll && !isMarkdown(name)) continue;
+      const rel = path.relative(dir, full);
+      if (!name.toLocaleLowerCase('zh-Hans-CN').includes(q) && !rel.toLocaleLowerCase('zh-Hans-CN').includes(q)) continue;
+      const stat = await fsp.stat(full).catch(() => null);
+      found.push({
+        name,
+        path: full,
+        rel,
+        isDir: false,
+        created: createdTime(stat),
+        kind: isMarkdown(name) ? 'markdown' : isImage(name) ? 'image' : isHtml(name) ? 'file' : 'file'
+      });
+    }
+  }
+
+  await walk(dir, 0);
+  return { items: sortItems(found, sort), truncated };
 }
 
 const WIN_RESERVED = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$/i;
@@ -265,6 +325,7 @@ async function saveHtmlData(mdPath, data, name, folder) {
 
 module.exports = {
   readDir,
+  searchFiles,
   createFile,
   createFolder,
   rename,

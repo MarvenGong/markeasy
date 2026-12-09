@@ -255,6 +255,7 @@ function registerIpc() {
   );
 
   ipcMain.handle('fs:readDir', wrap((dir, opts) => fsService.readDir(dir, opts)));
+  ipcMain.handle('fs:searchFiles', wrap((dir, query, opts) => fsService.searchFiles(dir, query, opts)));
   ipcMain.handle('fs:readFile', wrap((p) => fs.promises.readFile(p, 'utf8')));
   ipcMain.handle('fs:writeFile', wrap((p, content) => fs.promises.writeFile(p, content, 'utf8')));
   ipcMain.handle('fs:exists', wrap((p) => fsService.exists(p)));

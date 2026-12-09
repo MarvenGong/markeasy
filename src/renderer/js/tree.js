@@ -3,7 +3,16 @@
   'use strict';
 
   const ME = window.ME;
-  const { path, icons } = ME;
+  const { path, icons, escapeHtml } = ME;
+
+  /** 搜索结果中高亮匹配的片段 */
+  function highlightName(name, query) {
+    const text = escapeHtml(name);
+    const q = String(query || '').trim();
+    if (!q) return text;
+    const re = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig');
+    return text.replace(re, '<mark>$1</mark>');
+  }
 
   class FileTree {
     /**
@@ -18,6 +27,10 @@
       this.expanded = new Set();
       this.selected = null; // 当前高亮（点击/右键）
       this.active = null; // 当前打开的文件
+      this.searchQuery = '';
+      this.searchItems = [];
+      this.searchTruncated = false;
+      this.searchSeq = 0;
       this.bind();
     }
 
@@ -108,6 +121,10 @@
 
     async setRoot(root, expandedList = []) {
       this.root = root;
+      this.searchQuery = '';
+      this.searchItems = [];
+      this.searchTruncated = false;
+      this.searchSeq++;
       this.children.clear();
       this.expanded = new Set();
       this.selected = null;
@@ -135,6 +152,39 @@
         this.expanded.delete(dir);
         return false;
       }
+    }
+
+    /** 递归搜索文件；结果直接替换文件树显示，清空后恢复目录树 */
+    async search(query) {
+      const q = String(query == null ? '' : query).trim();
+      this.searchQuery = q;
+      if (!q || !this.root) {
+        this.searchItems = [];
+        this.searchTruncated = false;
+        this.searchSeq++;
+        this.render();
+        return;
+      }
+      const seq = ++this.searchSeq;
+      try {
+        const res = await window.api.fs.searchFiles(this.root, q, this.opts.getReadOpts());
+        if (seq !== this.searchSeq) return;
+        this.searchItems = res.items || [];
+        this.searchTruncated = !!res.truncated;
+      } catch (_) {
+        if (seq !== this.searchSeq) return;
+        this.searchItems = [];
+        this.searchTruncated = false;
+      }
+      this.render();
+    }
+
+    clearSearch() {
+      this.searchQuery = '';
+      this.searchItems = [];
+      this.searchTruncated = false;
+      this.searchSeq++;
+      this.render();
     }
 
     async toggle(dir, force) {
@@ -197,7 +247,8 @@
           this.children.delete(d);
         }
       }
-      this.render();
+      if (this.searchQuery) await this.search(this.searchQuery);
+      else this.render();
     }
 
     /** 重命名后修正展开状态中的路径 */
@@ -238,15 +289,45 @@
       this.el.innerHTML = '';
       if (!this.root) return;
       const frag = document.createDocumentFragment();
-      this.renderLevel(this.root, 0, frag);
+      if (this.searchQuery) this.renderSearch(frag);
+      else this.renderLevel(this.root, 0, frag);
       if (!frag.childNodes.length) {
         const empty = document.createElement('div');
         empty.className = 'tree-hint';
-        empty.textContent = '目录为空，右键新建文件';
+        empty.textContent = this.searchQuery ? '没有找到匹配的文件' : '目录为空，右键新建文件';
         frag.appendChild(empty);
       }
       this.el.appendChild(frag);
       this.el.scrollTop = scroll;
+    }
+
+    renderSearch(container) {
+      for (const it of this.searchItems) {
+        const row = document.createElement('div');
+        row.className = `tree-row is-search is-${it.kind}`;
+        if (it.path === this.selected) row.classList.add('selected');
+        if (it.path === this.active) row.classList.add('active');
+        row.dataset.path = it.path;
+        row.dataset.dir = '0';
+        row.dataset.kind = it.kind;
+        row.dataset.search = '1';
+        row.draggable = true;
+        row.title = it.path;
+        row.setAttribute('role', 'treeitem');
+        const dir = path.dirname(it.rel || '');
+        row.innerHTML =
+          `<span class="twisty"></span>` +
+          `<span class="tree-icon">${icons[it.kind] || icons.file}</span>` +
+          `<span class="tree-name">${highlightName(it.name, this.searchQuery)}</span>` +
+          `<span class="tree-path">${escapeHtml(dir === '.' ? '' : dir)}</span>`;
+        container.appendChild(row);
+      }
+      if (this.searchTruncated) {
+        const hint = document.createElement('div');
+        hint.className = 'tree-hint';
+        hint.textContent = `仅显示前 ${this.searchItems.length} 条结果，请输入更精确的关键词`;
+        container.appendChild(hint);
+      }
     }
 
     renderLevel(dir, depth, container) {

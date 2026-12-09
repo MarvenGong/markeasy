@@ -31,6 +31,7 @@ contextBridge.exposeInMainWorld('api', {
 
   fs: {
     readDir: (dir, opts) => call('fs:readDir', dir, opts),
+    searchFiles: (dir, query, opts) => call('fs:searchFiles', dir, query, opts),
     readFile: (p) => call('fs:readFile', p),
     writeFile: (p, content) => call('fs:writeFile', p, content),
     exists: (p) => call('fs:exists', p),

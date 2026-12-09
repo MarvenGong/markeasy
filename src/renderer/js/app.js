@@ -73,6 +73,47 @@
     };
   })();
 
+  /** 清空文件树搜索框界面（树内部状态由 tree.setRoot / clearSearch 负责） */
+  function clearTreeSearchUI() {
+    const input = $('tree-search-input');
+    const clearBtn = $('tree-search-clear');
+    if (input) input.value = '';
+    if (clearBtn) clearBtn.hidden = true;
+  }
+
+  /** 文件树搜索框（侧边栏底部） */
+  function initTreeSearch() {
+    const input = $('tree-search-input');
+    const clearBtn = $('tree-search-clear');
+    const run = debounce(() => {
+      clearBtn.hidden = !input.value;
+      tree.search(input.value);
+    }, 150);
+    input.addEventListener('input', run);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        if (input.value) {
+          input.value = '';
+          clearBtn.hidden = true;
+          tree.clearSearch();
+        } else input.blur();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        run.cancel();
+        clearBtn.hidden = !input.value;
+        tree.search(input.value);
+      }
+    });
+    clearBtn.addEventListener('click', () => {
+      input.value = '';
+      clearBtn.hidden = true;
+      tree.clearSearch();
+      input.focus();
+    });
+  }
+
   /** 文件树排序列头：名称 / 创建日期，再点一次切换升降序 */
   function treeSortGroup(mode) {
     return String(mode || '').startsWith('name') ? 'name' : 'ctime';
@@ -685,6 +726,7 @@
     // 换文件夹时关闭不在新文件夹里的标签页（有未保存修改会逐个询问，取消则不切换）
     if (!keepFile && !(await closeTabs(state.tabs.filter((t) => !dir || !path.isInside(t.file, dir))))) return;
     state.root = dir;
+    clearTreeSearchUI();
     $('app').classList.toggle('no-root', !dir);
     $('folder-name').textContent = dir ? path.basename(dir) : '未打开文件夹';
     $('folder-name').title = dir || '';
@@ -1090,6 +1132,7 @@
     $('btn-settings').addEventListener('click', () => settingsPanel.open());
     document.querySelectorAll('#view-mode button').forEach((b) => b.addEventListener('click', () => setViewMode(b.dataset.mode)));
     $('tree-sortbar').addEventListener('click', onTreeSortClick);
+    initTreeSearch();
 
     api.onMenuAction(onMenuAction);
     api.onFsChanged((changed) => onExternalChange(changed));
