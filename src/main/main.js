@@ -15,6 +15,7 @@ const {
 
 const { SettingsStore } = require('./settings');
 const fsService = require('./fsService');
+const moveService = require('./moveService');
 const { buildAppMenu } = require('./menu');
 
 const isDev = process.argv.includes('--dev');
@@ -266,6 +267,7 @@ function registerIpc() {
   ipcMain.handle('fs:createFile', wrap((dir, name) => fsService.createFile(dir, name)));
   ipcMain.handle('fs:createFolder', wrap((dir, name) => fsService.createFolder(dir, name)));
   ipcMain.handle('fs:rename', wrap((p, name) => fsService.rename(p, name)));
+  ipcMain.handle('fs:moveItem', wrap((src, targetDir, opts) => moveService.moveItem(src, targetDir, opts)));
   ipcMain.handle('fs:trash', wrap((p) => shell.trashItem(p)));
   ipcMain.handle('fs:reveal', wrap((p) => shell.showItemInFolder(p)));
   // 用系统默认应用打开（图片默认是“预览”）

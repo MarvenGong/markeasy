@@ -813,6 +813,64 @@
     }
   }
 
+  /** 拖放移动文件 / 目录：附件跟随、共用附件保留、同名自动改名并改写引用 */
+  async function moveItem(src, targetDir, isDir = false) {
+    if (!state.root || !path.isInside(src, state.root) || !path.isInside(targetDir, state.root)) return;
+    const idx = await ME.ask(`把 “${path.basename(src)}” 移动到 “${displayDir(targetDir)}”？`, {
+      detail: isDir
+        ? '文件夹及其中所有内容都会一起移动。'
+        : 'Markdown 引用的附件会一起移动；被其它文档共用的附件留在原处并自动更新引用。目标有同名时会自动改名。',
+      buttons: ['移动', '取消']
+    });
+    if (idx !== 0) return;
+
+    // 先保存受影响的打开文档，确保主进程解析到的是磁盘上最新内容
+    const affected = state.tabs.filter((t) => path.equals(t.file, src) || (isDir && path.isInside(t.file, src)));
+    for (const t of affected) if (t.dirty) await saveTab(t, { silent: true });
+
+    let res;
+    try {
+      res = await api.fs.moveItem(src, targetDir, state.root);
+    } catch (err) {
+      ME.toast(`移动失败：${err.message}`, 'error');
+      return;
+    }
+    if (res.newPath === src) return;
+
+    for (const tab of state.tabs) {
+      if (path.equals(tab.file, src)) tab.file = res.newPath;
+      else if (res.isDir && path.isInside(tab.file, src)) tab.file = res.newPath + tab.file.slice(src.length);
+    }
+
+    tree.remapPath(src, res.newPath);
+    await tree.refresh([src, res.newPath, ...res.assets.flatMap((a) => [a.from, a.to])]);
+    tree.setActive(state.file);
+
+    // 正打开且引用被改写时重新载入，同步编辑器与预览
+    const tab = active();
+    if (tab && path.equals(tab.file, res.newPath) && res.rewritten) {
+      try {
+        const loaded = await readMarkdown(res.newPath);
+        tab.saved = loaded.content;
+        tab.eol = loaded.eol;
+        tab.dirty = false;
+        tab.doc.setValue(loaded.content);
+        tab.doc.clearHistory();
+        setSaveStatus('已更新引用', 'ok');
+      } catch (_) {}
+    }
+
+    updateDocUI();
+    renderPreview.flush();
+    persistTabs();
+
+    const notes = [];
+    if (res.moved) notes.push(`${res.moved} 个附件已跟随`);
+    if (res.skipped.length) notes.push(`${res.skipped.length} 个共用附件留在原处`);
+    if (res.renamed) notes.push('同名已自动改名');
+    ME.toast(`已移动${notes.length ? '（' + notes.join('，') + '）' : ''}`, 'success', 3200);
+  }
+
   async function trashItem(p, isDir) {
     const trash = ME.platform.trash;
     const idx = await ME.ask(`确定要将 “${path.basename(p)}” 移到${trash}吗？`, {
@@ -1082,6 +1140,7 @@
       onOpen: (p) => openFile(p),
       onPreview: (p) => previewImage(p),
       onOpenExternal: (p) => openExternal(p),
+      onMove: (src, dir, isDir) => moveItem(src, dir, isDir),
       onContextMenu,
       onExpandChange: (list) => persistUiState({ expandedDirs: list }),
       getReadOpts: () => ({
@@ -1163,6 +1222,7 @@
     },
     setRoot,
     openFile,
+    moveItem,
     save,
     saveAll,
     closeTab: (file) => closeTab(file ? findTab(file) : active()),

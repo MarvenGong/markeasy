@@ -31,16 +31,20 @@
       this.searchItems = [];
       this.searchTruncated = false;
       this.searchSeq = 0;
+      this.dragPayload = null;
+      this.dropTarget = null;
       this.bind();
     }
 
     bind() {
       this.el.addEventListener('dragstart', (e) => {
         const row = e.target.closest('.tree-row');
-        if (!row || row.dataset.dir === '1') return e.preventDefault();
-        e.dataTransfer.setData(FileTree.DRAG_TYPE, JSON.stringify({ path: row.dataset.path, kind: row.dataset.kind }));
+        if (!row) return e.preventDefault();
+        const payload = { path: row.dataset.path, kind: row.dataset.kind, isDir: row.dataset.dir === '1' };
+        this.dragPayload = payload;
+        e.dataTransfer.setData(FileTree.DRAG_TYPE, JSON.stringify(payload));
         e.dataTransfer.setData('text/plain', row.dataset.path);
-        e.dataTransfer.effectAllowed = 'copyLink';
+        e.dataTransfer.effectAllowed = 'copyMove';
         row.classList.add('dragging');
         document.body.classList.add('tree-dragging');
       });
@@ -48,6 +52,35 @@
         const row = e.target.closest('.tree-row');
         if (row) row.classList.remove('dragging');
         document.body.classList.remove('tree-dragging');
+        this.dragPayload = null;
+        this.clearDropTarget();
+      });
+      // 拖到目录行 / 文件行（落在其所在目录）/ 树空白处：接管为移动操作
+      this.el.addEventListener('dragover', (e) => {
+        const payload = this.readDrag(e);
+        if (!payload) return;
+        const row = e.target.closest('.tree-row');
+        const targetDir = this.dropDirFor(row);
+        if (!targetDir || path.equals(payload.path, targetDir)) return;
+        if (payload.isDir && path.isInside(targetDir, payload.path)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        e.dataTransfer.dropEffect = 'move';
+        this.setDropTarget(row || this.el);
+      });
+      this.el.addEventListener('dragleave', (e) => {
+        if (!this.el.contains(e.relatedTarget)) this.clearDropTarget();
+      });
+      this.el.addEventListener('drop', (e) => {
+        const payload = this.readDrag(e);
+        this.clearDropTarget();
+        if (!payload) return;
+        const row = e.target.closest('.tree-row');
+        const targetDir = this.dropDirFor(row);
+        if (!targetDir || path.equals(payload.path, targetDir)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        this.opts.onMove(payload.path, targetDir, !!payload.isDir);
       });
       this.el.addEventListener('click', (e) => {
         const row = e.target.closest('.tree-row');
@@ -90,6 +123,37 @@
       });
 
       this.el.addEventListener('keydown', (e) => this.onKey(e));
+    }
+
+    /** 读取本应用拖拽负载；外部文件拖入时返回 null，交给编辑器 / 窗口处理 */
+    readDrag(e) {
+      if (this.dragPayload) return this.dragPayload;
+      const dt = e.dataTransfer;
+      if (!dt || !Array.from(dt.types || []).includes(FileTree.DRAG_TYPE)) return null;
+      try {
+        return JSON.parse(dt.getData(FileTree.DRAG_TYPE));
+      } catch (_) {
+        return null;
+      }
+    }
+
+    /** 落点行对应的目标目录：目录行自身，文件行取其所在目录，空白处取根目录 */
+    dropDirFor(row) {
+      if (!row) return this.root;
+      return row.dataset.dir === '1' ? row.dataset.path : path.dirname(row.dataset.path);
+    }
+
+    setDropTarget(el) {
+      if (this.dropTarget === el) return;
+      this.clearDropTarget();
+      this.dropTarget = el;
+      el.classList.add('drop-target');
+    }
+
+    clearDropTarget() {
+      if (!this.dropTarget) return;
+      this.dropTarget.classList.remove('drop-target');
+      this.dropTarget = null;
     }
 
     onKey(e) {

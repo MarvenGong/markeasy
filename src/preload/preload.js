@@ -39,6 +39,7 @@ contextBridge.exposeInMainWorld('api', {
     createFile: (dir, name) => call('fs:createFile', dir, name),
     createFolder: (dir, name) => call('fs:createFolder', dir, name),
     rename: (p, name) => call('fs:rename', p, name),
+    moveItem: (src, targetDir, root) => call('fs:moveItem', src, targetDir, { root }),
     trash: (p) => call('fs:trash', p),
     reveal: (p) => call('fs:reveal', p),
     openPath: (p) => call('fs:openPath', p),
