@@ -6,12 +6,12 @@
 
 **本地优先 · 轻量简洁 · 开箱即用 —— 跨平台的 Markdown 编辑与预览工具**
 
-![Version](https://img.shields.io/badge/MarkEasy-v1.3.2-2563eb?style=for-the-badge)
+![Version](https://img.shields.io/badge/MarkEasy-v1.3.3-2563eb?style=for-the-badge)
 ![Platform](https://img.shields.io/badge/Platform-macOS%20%7C%20Windows-1e293b?style=for-the-badge)
 ![Electron](https://img.shields.io/badge/Electron-45-47848f?style=for-the-badge&logo=electron&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-16a34a?style=for-the-badge)
 
-`文件树` · `文件树搜索` · `拖放移动文件` · `多标签页` · `格式工具栏` · `右键新建` · `分栏实时预览` · `分栏宽度拖动` · `预览表格直接编辑` · `截图粘贴自动转存` · `Excel 表格粘贴转 Markdown` · `HTML 页面嵌入` · `图片查看器` · `代码高亮` · `代码块复制` · `代码主题` · `GFM 任务列表` · `深浅色主题` · `字体字号设置` · `自动保存` · `同步滚动` · `外部修改自动刷新`
+`文件树` · `文件树搜索` · `拖放移动文件` · `多标签页` · `格式工具栏` · `核对清单勾选写回` · `右键新建` · `分栏实时预览` · `分栏宽度拖动` · `预览表格直接编辑` · `截图粘贴自动转存` · `Excel 表格粘贴转 Markdown` · `HTML 页面嵌入` · `图片查看器` · `代码高亮` · `代码块复制` · `代码主题` · `GFM 任务列表` · `深浅色主题` · `字体字号设置` · `自动保存` · `同步滚动` · `外部修改自动刷新`
 
 </div>
 
@@ -26,8 +26,8 @@ MarkEasy 是一款基于 Electron 的桌面 Markdown 编辑器，支持 macOS �
 
 | 平台 | 架构 | 安装包（点击直接下载） |
 | --- | --- | --- |
-| **macOS** | Apple Silicon (arm64) | [MarkEasy-1.3.2-arm64.dmg](https://github.com/MarvenGong/markeasy/releases/download/v1.3.2/MarkEasy-1.3.2-arm64.dmg) / [MarkEasy-1.3.2-arm64-mac.zip](https://github.com/MarvenGong/markeasy/releases/download/v1.3.2/MarkEasy-1.3.2-arm64-mac.zip) |
-| **Windows** 10 / 11 | x64 | [MarkEasy-Setup-1.3.2-x64.exe](https://github.com/MarvenGong/markeasy/releases/download/v1.3.2/MarkEasy-Setup-1.3.2-x64.exe)（安装版） / [MarkEasy-1.3.2-win-x64.zip](https://github.com/MarvenGong/markeasy/releases/download/v1.3.2/MarkEasy-1.3.2-win-x64.zip)（免安装，解压即用） |
+| **macOS** | Apple Silicon (arm64) | [MarkEasy-1.3.3-arm64.dmg](https://github.com/MarvenGong/markeasy/releases/download/v1.3.3/MarkEasy-1.3.3-arm64.dmg) / [MarkEasy-1.3.3-arm64-mac.zip](https://github.com/MarvenGong/markeasy/releases/download/v1.3.3/MarkEasy-1.3.3-arm64-mac.zip) |
+| **Windows** 10 / 11 | x64 | [MarkEasy-Setup-1.3.3-x64.exe](https://github.com/MarvenGong/markeasy/releases/download/v1.3.3/MarkEasy-Setup-1.3.3-x64.exe)（安装版） / [MarkEasy-1.3.3-win-x64.zip](https://github.com/MarvenGong/markeasy/releases/download/v1.3.3/MarkEasy-1.3.3-win-x64.zip)（免安装，解压即用） |
 
 历史版本与更新说明见 [Releases](https://github.com/MarvenGong/markeasy/releases)。
 
@@ -88,7 +88,8 @@ MarkEasy 是一款基于 Electron 的桌面 Markdown 编辑器，支持 macOS �
 - **三种视图** — 仅编辑 / 分栏 / 仅预览，`Mod+1` `Mod+2` `Mod+3` 切换，分栏模式下编辑区与预览区同步滚动
 - **分栏宽度可调** — 拖动中间的分割线调整编辑区与预览区的宽度比例，双击分割线恢复各占一半；比例自动记住
 - **预览表格直接编辑** — 分栏模式下在右侧预览表格里直接改单元格内容，或用悬浮工具栏增加行 / 列、在上方 / 下方 / 左侧 / 右侧插入与删除行列，改动实时写回 Markdown 源码
-- **GFM 语法** — 表格、任务列表、删除线、围栏代码块、Front Matter
+- **GFM 语法** — 表格、核对清单（任务列表）、删除线、围栏代码块、Front Matter
+- **核对清单直接勾选写回** — 在预览区点击圆形勾选框即可完成 / 取消待办，自动写回源码中的 `- [ ]` / `- [x]`；圆圈随预览字号缩放，未选为空心圆、已选为橙色圆 + 白色对勾，支持撤销；代码块与 Front Matter 中的示例文本不会被误判
 - **回车即换行** — 编辑时按一次回车，预览中就换行，和 Typora、语雀等习惯一致；也可在设置中关闭，改回 Markdown 标准（空一行才分段）
 - **代码高亮** — 基于 highlight.js，内置 JavaScript、Python、Java、Go、C/C++、SQL、Shell、JSON、YAML 等 36 种常用语言
 - **代码块一键复制** — 预览区代码块右上角显示语言，鼠标悬停出现「复制」按钮，复制的是代码原文
@@ -96,7 +97,7 @@ MarkEasy 是一款基于 Electron 的桌面 Markdown 编辑器，支持 macOS �
 
 ![代码块复制与主题](docs/screenshots/code-block.png)
 - **列表续写** — 回车自动续写有序/无序/任务列表
-- **格式工具栏** — 编辑区上方一排按钮：代码块（可选 17 种语言或自定义）、标题（H1–H6）、加粗、斜体、引用、链接、行内代码、有序 / 无序列表、图片、表格
+- **格式工具栏** — 编辑区上方一排按钮：代码块（可选 17 种语言或自定义）、标题（H1–H6）、加粗、斜体、引用、链接、行内代码、有序 / 无序列表、制作核对清单、图片、表格
   - 表格点一下在网格里选行数和列数（也可直接输入），插入带表头的表格并选中第一个表头
   - 图片支持本地选择（多选，自动复制到 `assets/`）和粘贴网络地址
   - 再次点击同类按钮即取消（如加粗、标题、列表），不熟悉 Markdown 语法也能用；可在设置中隐藏
@@ -323,6 +324,11 @@ markeasy/
 ---
 
 ## 更新日志
+
+### v1.3.3（2026-12-24）
+- 新增 **核对清单预览勾选写回**：预览区直接点击圆形勾选框，自动切换源码中对应的 `- [ ]` / `- [x]`，支持撤销；嵌套列表、有序任务、引用块内任务均可准确写回，跳过代码块与 Front Matter
+- **圆形核对清单样式**：未选为空心圆、已选为橙色实心圆 + 白色对勾，圆圈尺寸随预览字号缩放，并完成与文字的垂直对齐
+- **格式工具栏新增「制作核对清单」按钮**：无选区时插入待办项并回车续写，选中多行批量转为核对清单，再次点击还原普通文本
 
 ### v1.3.2（2026-12-09）
 - 文件树排序改为 **默认按创建日期倒序**（新创建 / 新加入的排在前面），文件夹始终排在文件前面
