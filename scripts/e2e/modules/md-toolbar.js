@@ -18,7 +18,7 @@ module.exports = {
 
     const bar = () => js(`({ hidden: document.getElementById('md-toolbar').hidden, disabled: document.getElementById('md-toolbar').classList.contains('disabled'), n: document.querySelectorAll('#md-toolbar .tb-btn').length })`);
     let b = await bar();
-    check('没有打开文件时工具栏禁用', !b.hidden && b.disabled && b.n === 11, JSON.stringify(b));
+    check('没有打开文件时工具栏禁用', !b.hidden && b.disabled && b.n === 12, JSON.stringify(b));
     await js(`window.__markeasy.openFile(${JSON.stringify(md)})`);
     await sleep(300);
     b = await bar();
@@ -85,6 +85,25 @@ module.exports = {
     await js(`(() => { const cm = window.__markeasy.editor.cm; cm.setSelection({ line: 0, ch: 0 }, { line: 3, ch: 5 }); return 0; })()`);
     await click('ol');
     check('再次点击有序列表 → 取消列表', (await val()) === '苹果\n香蕉\n\n橙子', JSON.stringify(await val()));
+
+    // 核对清单
+    await setDoc('|');
+    await click('task');
+    check('制作核对清单：无选区时插入 - [ ] 且光标在末尾', (await val()) === '- [ ] \n' && (await js(`window.__markeasy.editor.cm.getCursor().ch`)) === 6, JSON.stringify(await val()));
+    await js(`(() => {
+      const cm = window.__markeasy.editor.cm;
+      cm.setValue('- [ ] 第一项');
+      cm.setCursor({ line: 0, ch: cm.getLine(0).length });
+      cm.execCommand('newlineAndIndentContinueMarkdownList');
+      return 0;
+    })()`);
+    check('核对清单回车自动续接下一项', (await val()) === '- [ ] 第一项\n- [ ] ', JSON.stringify(await val()));
+    await setDoc('[苹果\n香蕉\n\n橙子]');
+    await click('task');
+    check('制作核对清单：多行选区逐行转为任务项（跳过空行）', (await val()) === '- [ ] 苹果\n- [ ] 香蕉\n\n- [ ] 橙子', JSON.stringify(await val()));
+    await js(`(() => { const cm = window.__markeasy.editor.cm; cm.setSelection({ line: 0, ch: 0 }, { line: 3, ch: 6 }); return 0; })()`);
+    await click('task');
+    check('再次点击制作核对清单 → 还原为普通文本', (await val()) === '苹果\n香蕉\n\n橙子', JSON.stringify(await val()));
 
     // 代码块
     await setDoc('正文|');

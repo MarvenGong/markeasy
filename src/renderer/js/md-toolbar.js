@@ -1,4 +1,4 @@
-/* 编辑器格式工具栏：代码块、标题、加粗、斜体、引用、链接、行内代码、列表、图片、表格 */
+/* 编辑器格式工具栏：代码块、标题、加粗、斜体、引用、链接、行内代码、列表、核对清单、图片、表格 */
 (function () {
   'use strict';
 
@@ -13,6 +13,7 @@
     code: svg('<path d="M9 8l-4 4 4 4M15 8l4 4-4 4M13 6l-2 12"/>'),
     ul: svg('<path d="M10 6h10M10 12h10M10 18h10"/><circle cx="5" cy="6" r="1.2" fill="currentColor"/><circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="5" cy="18" r="1.2" fill="currentColor"/>'),
     ol: svg('<path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5l1.5-1v5M4 14.5c0-.8.7-1.5 1.5-1.5S7 13.6 7 14.3c0 1-3 2-3 3.7h3" stroke-width="1.5"/>'),
+    task: svg('<circle cx="5.5" cy="6.5" r="2.3"/><path d="M4.4 6.5l0.8 0.8 1.5-1.6"/><path d="M11 6.5h9"/><circle cx="5.5" cy="16.5" r="2.3"/><path d="M11 16.5h9"/>'),
     image: svg('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 9"/>'),
     table: svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/>'),
     caret: '<svg class="tb-caret" viewBox="0 0 10 10" width="8" height="8"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
@@ -93,6 +94,7 @@
         sep,
         b('ul', ICONS.ul, '无序列表', ''),
         b('ol', ICONS.ol, '有序列表', ''),
+        b('task', ICONS.task, '制作核对清单', ''),
         sep,
         b('image', ICONS.image + ICONS.caret, '插入图片（本地 / 网络地址）', ''),
         b('table', ICONS.table + ICONS.caret, '插入表格（选择行数和列数）', '')
@@ -120,6 +122,9 @@
         case 'ol':
           this.closePop();
           return ed.list(act);
+        case 'task':
+          this.closePop();
+          return ed.checklist();
         case 'heading':
           return this.togglePop(btn, () => this.headingMenu());
         case 'codeblock':

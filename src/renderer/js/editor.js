@@ -556,6 +556,35 @@
       cm.focus();
     }
 
+    /** 核对清单：选中行转为「- [ ] 」（再次点击还原）；无选区时插入一个待办项 */
+    checklist() {
+      const cm = this.cm;
+      if (this.inCodeBlock()) return;
+      const { first, last } = this.selectedLines();
+      if (!cm.getSelection()) {
+        const range = this.insertBlock('- [ ] ');
+        if (range) cm.setCursor(range.to);
+        cm.focus();
+        return;
+      }
+      const re = /^(\s*)(?:[-*+]|\d{1,9}[.)])[ \t]+(\[[ xX]\][ \t]+)?/;
+      const isTask = (l) => /^\s*(?:[-*+]|\d{1,9}[.)])[ \t]+\[[ xX]\][ \t]+/.test(cm.getLine(l));
+      const lines = [];
+      for (let l = first; l <= last; l++) lines.push(l);
+      const targets = lines.filter((l) => first === last || cm.getLine(l).trim());
+      const remove = targets.length > 0 && targets.every(isTask);
+      cm.operation(() => {
+        for (const l of targets) {
+          const line = cm.getLine(l);
+          const m = re.exec(line);
+          const indent = m ? m[1] : /^\s*/.exec(line)[0];
+          const strip = m ? m[0].length : indent.length;
+          cm.replaceRange(remove ? indent : `${indent}- [ ] `, { line: l, ch: 0 }, { line: l, ch: strip });
+        }
+      });
+      cm.focus();
+    }
+
     /** 代码块：有选中内容时包裹起来，否则插入空代码块并把光标放进去 */
     codeBlock(lang = '') {
       const cm = this.cm;

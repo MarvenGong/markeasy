@@ -7,6 +7,8 @@ module.exports = {
   covers: [
     'src/renderer/js/task-list.js',
     'src/renderer/js/preview.js',
+    'src/renderer/js/md-toolbar.js',
+    'src/renderer/js/editor.js',
     'src/renderer/js/app.js',
     'src/renderer/index.html',
     'src/renderer/styles/markdown.css',
@@ -83,6 +85,24 @@ module.exports = {
     check('圆形样式生效（appearance:none + 50% 圆角 + 手型指针）',
       s.style && s.style.radius === '50%' && s.style.appearance === 'none' && s.style.cursor === 'pointer',
       JSON.stringify(s.style));
+
+    // 圆形随预览字号缩放：默认 16px 时至少 20px，字号 20px 时同比放大
+    const circleSizes = await js(`(async () => {
+      const m = window.__markeasy;
+      const box = () => document.querySelector('#preview input[type="checkbox"][data-md-task]');
+      const size = () => Math.round(box().getBoundingClientRect().width * 10) / 10;
+      const original = m.state.settings.previewFontSize;
+      const normal = size();
+      await m.resetSettings({ previewFontSize: 20 });
+      await new Promise(r => setTimeout(r, 120));
+      const large = size();
+      await m.resetSettings({ previewFontSize: original });
+      await new Promise(r => setTimeout(r, 120));
+      return { normal, large, restored: size() };
+    })()`);
+    check('圆形勾选框随预览字号放大（默认 ≥ 20px，20px 字号时更大）',
+      circleSizes.normal >= 20 && circleSizes.large > circleSizes.normal + 3 && circleSizes.restored === circleSizes.normal,
+      JSON.stringify(circleSizes));
 
     let r = await clickTask(0);
     await sleep(400);
