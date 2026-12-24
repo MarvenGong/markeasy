@@ -98,16 +98,17 @@
   font: inherit;
   appearance: none;
   -webkit-appearance: none;
-  display: inline-grid;
-  place-content: center;
+  display: inline-block;
+  position: relative;
   width: var(--task-size);
   height: var(--task-size);
-  margin: 0 0.55em 0 calc(-1 * var(--task-size) - 0.35em);
+  margin: 0 0.4em 0 calc(-1 * var(--task-size) - 0.35em);
   padding: 0;
   border: 2px solid var(--task-ring, #c4c8cf);
   border-radius: 50%;
   background: transparent;
-  vertical-align: -0.18em;
+  /* 用固定的行内偏移居中，不依赖伪元素内容产生的基线 */
+  vertical-align: -0.29em;
   cursor: pointer;
   transition: background-color 0.12s ease, border-color 0.12s ease;
 }
@@ -120,11 +121,14 @@
 }
 .markdown-body li > input[type='checkbox'][data-md-task]:checked::after {
   content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
   width: calc(var(--task-size) * 0.24);
   height: calc(var(--task-size) * 0.46);
   border: solid #fff;
   border-width: 0 2px 2px 0;
-  transform: rotate(45deg) translate(-7%, -7%);
+  transform: translate(-50%, -52%) rotate(45deg);
 }
 .markdown-body li:has(> input[type='checkbox'][data-md-task]:checked) {
   color: var(--text-mute);

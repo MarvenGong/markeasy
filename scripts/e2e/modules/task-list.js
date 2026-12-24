@@ -104,6 +104,23 @@ module.exports = {
       circleSizes.normal >= 20 && circleSizes.large > circleSizes.normal + 3 && circleSizes.restored === circleSizes.normal,
       JSON.stringify(circleSizes));
 
+    const align = await js(`(() => {
+      return Array.from(document.querySelectorAll('#preview input[type="checkbox"][data-md-task]')).map((c) => {
+        const li = c.closest('li');
+        const cb = c.getBoundingClientRect(), lb = li.getBoundingClientRect();
+        return {
+          checked: c.checked,
+          offset: Math.round((cb.top + cb.height / 2 - lb.top) * 10) / 10,
+          afterPos: getComputedStyle(c, '::after').position
+        };
+      });
+    })()`);
+    const offsets = align.map((a) => a.offset);
+    check('勾选与未勾选时圆圈垂直位置一致（对勾绝对定位不改变基线）',
+      Math.max(...offsets) - Math.min(...offsets) <= 0.5 &&
+      align.filter((a) => a.checked).every((a) => a.afterPos === 'absolute'),
+      JSON.stringify(align));
+
     let r = await clickTask(0);
     await sleep(400);
     s = await snap();
