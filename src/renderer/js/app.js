@@ -1110,6 +1110,22 @@
       onOpenLocal: (p) => openExternal(p),
       onImageClick: (items, index) => viewer.open(items, index),
       onScroll: () => syncScroll('preview'),
+      /** 预览勾选核对清单：只替换源码对应行的 [ ] / [x]，保留撤销历史与光标 */
+      onToggleTask: (index) => {
+        if (!state.file || state.settings.viewMode === 'edit') return false;
+        const cm = editor.cm;
+        const item = ME.taskList.parse(editor.getValue())[index];
+        if (!item) return false;
+        const cursor = cm.getCursor();
+        cm.replaceRange(
+          item.checked ? '[ ]' : '[x]',
+          { line: item.line, ch: item.start },
+          { line: item.line, ch: item.end },
+          '+tasktoggle'
+        );
+        cm.setCursor(cursor);
+        return true;
+      },
       canEditImages: () => !!state.file,
       onResizeImage: (req) => {
         const r = editor.setImageSize(req);

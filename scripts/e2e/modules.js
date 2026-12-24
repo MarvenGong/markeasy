@@ -18,7 +18,8 @@ module.exports = [
   require('./modules/line-breaks'),
   require('./modules/md-toolbar'),
   require('./modules/table-edit'),
-  require('./modules/file-move')
+  require('./modules/file-move'),
+  require('./modules/task-list')
 ];
 
 /**

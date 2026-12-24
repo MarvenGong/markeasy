@@ -7,6 +7,7 @@
 
   let slugCounts = new Map();
   let tableSeq = 0;
+  let taskSeq = 0;
 
   function slugify(text) {
     const base =
@@ -50,6 +51,10 @@
         const html = marked.Renderer.prototype.table.call(this, token);
         const attrs = ` data-md-table="${tableSeq++}" data-md-shape="${token.rows.length}:${token.header.length}"`;
         return html.replace('<table>', '<table' + attrs + '>');
+      },
+      /** 给每个核对清单项打上序号，便于点击后精确写回源码对应的任务行 */
+      checkbox({ checked }) {
+        return `<input ${checked ? 'checked="" ' : ''}type="checkbox" data-md-task="${taskSeq++}" aria-label="切换完成状态"> `;
       }
     }
   });
@@ -70,7 +75,7 @@
 
   const SANITIZE_OPTS = {
     ADD_TAGS: ['iframe'],
-    ADD_ATTR: ['target', 'allowfullscreen', 'frameborder'],
+    ADD_ATTR: ['target', 'allowfullscreen', 'frameborder', 'checked'],
     FORBID_TAGS: ['style'],
     FORBID_ATTR: ['srcdoc']
   };
@@ -174,6 +179,7 @@
       const { front, body } = splitFrontMatter(source || '');
       this.tableBlocks = ME.tableEdit.parse(source || '');
       tableSeq = 0;
+      taskSeq = 0;
       let html = '';
       try {
         html = md.parse(body);
@@ -279,7 +285,10 @@
           { once: true }
         );
       });
-      selectAll(root, 'input[type="checkbox"]').forEach((c) => (c.disabled = true));
+      // 核对清单的 checkbox 由源码驱动，允许点击；其它原生 HTML checkbox 仍保持禁用
+      selectAll(root, 'input[type="checkbox"]').forEach((c) => {
+        if (!c.hasAttribute('data-md-task')) c.disabled = true;
+      });
       selectAll(root, 'pre').forEach((pre) => this.prepareCodeBlock(pre));
       let out = root;
       selectAll(root, 'iframe').forEach((frame) => {
@@ -430,6 +439,13 @@
     }
 
     onClick(e) {
+      // 核对清单勾选：交由源码写回后重新渲染驱动状态，避免预览与源码不一致
+      const task = e.target.closest('input[type="checkbox"][data-md-task]');
+      if (task) {
+        e.preventDefault();
+        if (this.opts.onToggleTask) this.opts.onToggleTask(Number(task.dataset.mdTask));
+        return;
+      }
       // 可编辑表格内按编辑处理，不触发链接跳转 / 图片查看
       if (this.tableEditing && e.target.closest('table[data-table-editable="1"]')) return;
       const copyBtn = e.target.closest('.code-copy');

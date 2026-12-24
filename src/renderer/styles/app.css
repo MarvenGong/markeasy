@@ -23,6 +23,8 @@
   --danger: #d1453b;
   --warn: #c48a10;
   --ok: #2f8f4e;
+  --task-ring: #c4c8cf;
+  --task-checked: #f59e0b;
   --shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
   --cm-cursor: #1f2328;
   --cm-selection: rgba(59, 111, 224, 0.18);
@@ -43,6 +45,8 @@
     --text-mute: #6f757d;
     --accent: #6b95f2;
     --accent-soft: rgba(107, 149, 242, 0.16);
+    --task-ring: #6b7078;
+    --task-checked: #ff9f0a;
     --shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
     --cm-cursor: #e3e5e8;
     --cm-selection: rgba(107, 149, 242, 0.28);
